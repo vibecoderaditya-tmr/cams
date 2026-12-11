@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TMR Esports – Player Camera</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=7" />
+  <title>TMR Esports – Team Camera Dashboard</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=9" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="playerStatusShell">
@@ -13,7 +13,7 @@
         <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
         <div>
           <h1 class="brand__title">TMR Esports</h1>
-          <p class="brand__subtitle">Player Facecam Session</p>
+          <p class="brand__subtitle">Team Camera Dashboard</p>
         </div>
       </div>
       <a class="nav-link" href="/">Back to Registration</a>
@@ -21,9 +21,9 @@
 
     <main>
       <section class="card" id="playerStatusCard">
-        <h2 class="card__title" id="statusTitle">Loading Camera...</h2>
+        <h2 class="card__title" id="statusTitle">Loading Team Cameras...</h2>
         <p class="card__desc" id="statusMessage">
-          Connecting your registered VDO.Ninja camera session...
+          Verifying your session and loading authorized team feeds...
         </p>
         <div class="alert alert--error" id="playerErrorAlert" role="alert"></div>
         <div style="margin-top:18px;" class="hidden" id="backHomeBox">
@@ -33,46 +33,38 @@
     </main>
   </div>
 
-  <!-- Fullscreen Embedded VDO.Ninja Camera Stage -->
-  <section class="camera-stage hidden" id="cameraStage" aria-label="Live Player Camera">
-    <iframe
-      class="camera-stage__iframe"
-      id="vdoIframe"
-      title="TMR Esports VDO.Ninja Player Camera"
-      allow="camera *; microphone *; autoplay; display-capture; fullscreen"
-      allowfullscreen
-    ></iframe>
+  <!-- 2x2 Team Camera Dashboard -->
+  <section class="camera-stage team-stage-layout hidden" id="cameraStage" aria-label="Team 2x2 Camera Dashboard">
+    <div class="team-grid" id="teamGrid"></div>
 
-    <div class="camera-overlay" id="cameraOverlay">
-      <div class="hud-toast hidden" id="hudToast" role="status"></div>
+    <div class="hud-toast hidden" id="hudToast" role="status"></div>
 
-      <div class="hud-dock">
-        <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
-        <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
-          Camera: On
-        </button>
-        <button class="hud-btn hud-btn--muted" id="toggleMicBtn" type="button">
-          Mic: Muted
-        </button>
-        <button class="hud-btn hud-btn--muted" id="toggleSpeakerBtn" type="button">
-          Speaker: Muted
-        </button>
-        <button class="hud-btn" id="reconnectBtn" type="button">
-          Reconnect
-        </button>
-        <button class="hud-btn" id="wakeLockBtn" type="button">
-          Keep Awake
-        </button>
-        <button class="hud-btn" id="fullscreenBtn" type="button">
-          Fullscreen
-        </button>
-        <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
-          Leave
-        </button>
-      </div>
+    <div class="hud-dock">
+      <span class="hud-player__sub mono" id="hudPlayerMeta">TEAM: —</span>
+      <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
+        Camera: On
+      </button>
+      <button class="hud-btn hud-btn--muted" id="toggleMicBtn" type="button">
+        Mic: Muted
+      </button>
+      <button class="hud-btn hud-btn--muted" id="toggleSpeakerBtn" type="button">
+        Speaker: Muted
+      </button>
+      <button class="hud-btn" id="reconnectBtn" type="button">
+        Reconnect
+      </button>
+      <button class="hud-btn" id="wakeLockBtn" type="button">
+        Keep Awake
+      </button>
+      <button class="hud-btn" id="fullscreenBtn" type="button">
+        Fullscreen
+      </button>
+      <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
+        Leave
+      </button>
     </div>
   </section>
 
-  <script src="/static/js/player.js?v=7"></script>
+  <script src="/static/js/player.js?v=9"></script>
 </body>
 </html>

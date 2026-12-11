@@ -6,7 +6,7 @@
   const uidInput = document.getElementById("uid");
   const signinUidInput = document.getElementById("signinUid");
   const gameNameInput = document.getElementById("game_name");
-  const teamInput = document.getElementById("team");
+  const teamCodeInput = document.getElementById("team_code");
   const realNameInput = document.getElementById("real_name");
   const contactInput = document.getElementById("contact");
 
@@ -22,7 +22,7 @@
     uid: document.getElementById("uidError"),
     signin_uid: document.getElementById("signinUidError"),
     game_name: document.getElementById("gameNameError"),
-    team: document.getElementById("teamError"),
+    team_code: document.getElementById("teamCodeError"),
     real_name: document.getElementById("realNameError"),
     contact: document.getElementById("contactError"),
   };
@@ -88,12 +88,16 @@
       setFieldError(gameNameInput, "game_name", "");
     }
 
-    const team = teamInput.value.trim();
-    if (team.length < 2 || team.length > 32) {
-      setFieldError(teamInput, "team", "Team name must be 2–32 characters.");
+    const teamCode = teamCodeInput.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,16}$/.test(teamCode)) {
+      setFieldError(
+        teamCodeInput,
+        "team_code",
+        "Enter a valid 4–16 character Team Code."
+      );
       valid = false;
     } else {
-      setFieldError(teamInput, "team", "");
+      setFieldError(teamCodeInput, "team_code", "");
     }
 
     if (realNameInput.value.trim().length > 64) {
@@ -155,6 +159,10 @@
     window.location.assign(`/player-${encodeURIComponent(uid)}`);
   }
 
+  teamCodeInput.addEventListener("input", () => {
+    teamCodeInput.value = teamCodeInput.value.toUpperCase();
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearAlert();
@@ -168,7 +176,7 @@
     const payload = {
       uid: uidInput.value.trim(),
       game_name: gameNameInput.value.trim(),
-      team: teamInput.value.trim(),
+      team_code: teamCodeInput.value.trim().toUpperCase(),
       real_name: realNameInput.value.trim(),
       contact: contactInput.value.trim(),
     };
@@ -199,7 +207,7 @@
             : Array.isArray(body.detail) && body.detail[0]?.msg
               ? body.detail[0].msg
               : `Registration failed (${response.status}). Please check your details and try again.`;
-        showAlert(detail, response.status === 409);
+        showAlert(detail, response.status === 409 && detail.toLowerCase().includes("already registered"));
         return;
       }
 

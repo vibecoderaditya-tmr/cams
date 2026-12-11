@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=8" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=9" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -86,19 +86,20 @@
             </div>
 
             <div class="form-field">
-              <label class="form-label" for="team">
-                Team Name <span class="required-star">*</span>
+              <label class="form-label" for="team_code">
+                Team Code <span class="required-star">*</span>
               </label>
               <input
-                class="form-input"
-                id="team"
-                name="team"
+                class="form-input mono"
+                id="team_code"
+                name="team_code"
                 type="text"
-                placeholder="e.g. TMR"
-                maxlength="32"
+                placeholder="e.g. ALPHA001"
+                maxlength="16"
+                autocomplete="off"
                 required
               />
-              <span class="field-error" id="teamError"></span>
+              <span class="field-error" id="teamCodeError"></span>
             </div>
 
             <div class="form-field">
@@ -177,7 +178,7 @@
       <section class="card">
         <h3 class="card__title">Player Camera Instructions</h3>
         <ul class="instructions">
-          <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits), in-game name, and team name.</li>
+          <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits), in-game name, and your admin-issued <strong>Team Code</strong>.</li>
           <li>Each Free Fire UID can only be registered once.</li>
           <li>Allow <strong>Camera</strong> (and optional microphone) access when prompted. Your mic starts <strong>muted by default</strong>.</li>
           <li>Keep the camera page open during your match.</li>
@@ -186,6 +187,6 @@
     </main>
   </div>
 
-  <script src="/static/js/register.js?v=8"></script>
+  <script src="/static/js/register.js?v=9"></script>
 </body>
 </html>

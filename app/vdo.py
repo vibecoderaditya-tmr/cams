@@ -31,3 +31,8 @@ def build_view_url(
         f"{base}?view={quote(stream_id, safe='')}"
         "&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio"
     )
+
+
+def build_authorized_feed_path(feed_token: str) -> str:
+    """Return the backend-authorized feed redirect endpoint path."""
+    return f"/api/player/feed/{quote(feed_token, safe='')}"

@@ -6,7 +6,7 @@
   const backHomeBox = document.getElementById("backHomeBox");
 
   const cameraStage = document.getElementById("cameraStage");
-  const vdoIframe = document.getElementById("vdoIframe");
+  const teamGrid = document.getElementById("teamGrid");
   const hudPlayerMeta = document.getElementById("hudPlayerMeta");
   const hudToast = document.getElementById("hudToast");
 
@@ -18,17 +18,27 @@
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const leaveCameraBtn = document.getElementById("leaveCameraBtn");
 
-  let activeSession = null;
+  let selfUid = null;
+  let selfIframe = null;
+  let selfFeedUrl = null;
+  let currentSlotSignature = "";
+  const liveBadgeByUid = new Map();
+
   let cameraEnabled = true;
   let micEnabled = false;
   let speakerEnabled = false;
   let wakeLockSentinel = null;
   let toastTimer = null;
   let heartbeatTimer = null;
+  let teamPollTimer = null;
+  let isPollingTeam = false;
 
   function showLoadError(title, message) {
+    stopAllTimers();
+    cameraStage.classList.add("hidden");
+    playerStatusShell.classList.remove("hidden");
     statusTitle.textContent = title;
-    statusMessage.textContent = "Unable to open this camera session.";
+    statusMessage.textContent = "Unable to open team camera dashboard.";
     playerErrorAlert.textContent = message;
     playerErrorAlert.classList.add("is-visible");
     backHomeBox.classList.remove("hidden");
@@ -44,8 +54,8 @@
   }
 
   function sendVdoCommand(payload) {
-    if (!vdoIframe.contentWindow) return;
-    vdoIframe.contentWindow.postMessage(payload, "*");
+    if (!selfIframe || !selfIframe.contentWindow) return;
+    selfIframe.contentWindow.postMessage(payload, "*");
   }
 
   function updateControlButtons() {
@@ -65,13 +75,13 @@
       : "hud-btn hud-btn--muted";
   }
 
-  async function sendHeartbeat(uid, active) {
-    if (!uid) return;
+  async function sendHeartbeat(active) {
+    if (!selfUid) return;
     try {
       await fetch("/api/player/heartbeat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid, active }),
+        body: JSON.stringify({ uid: selfUid, active }),
         keepalive: !active,
       });
     } catch {
@@ -79,35 +89,182 @@
     }
   }
 
-  function startHeartbeat(uid) {
-    stopHeartbeat();
-    sendHeartbeat(uid, true);
-    heartbeatTimer = setInterval(() => {
-      sendHeartbeat(uid, true);
-    }, 10000);
-  }
-
-  function stopHeartbeat() {
+  function stopAllTimers() {
     if (heartbeatTimer) {
       clearInterval(heartbeatTimer);
       heartbeatTimer = null;
     }
+    if (teamPollTimer) {
+      clearInterval(teamPollTimer);
+      teamPollTimer = null;
+    }
   }
 
-  function openCameraStage(session) {
-    activeSession = session;
-    cameraEnabled = true;
-    micEnabled = false;
-    speakerEnabled = false;
+  function startBackgroundSync() {
+    stopAllTimers();
+    sendHeartbeat(true);
+    heartbeatTimer = setInterval(() => {
+      sendHeartbeat(true);
+    }, 10000);
 
-    document.title = `${session.game_name} (${session.uid}) – TMR Esports Camera`;
-    hudPlayerMeta.textContent = `${session.game_name} · ${session.team} · ${session.uid}`;
-    vdoIframe.src = session.push_url;
+    teamPollTimer = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        refreshTeamStatus();
+      }
+    }, 3000);
+  }
 
-    updateControlButtons();
-    playerStatusShell.classList.add("hidden");
-    cameraStage.classList.remove("hidden");
-    startHeartbeat(session.uid);
+  function renderCameraGrid(data) {
+    teamGrid.innerHTML = "";
+    liveBadgeByUid.clear();
+    selfIframe = null;
+    selfFeedUrl = null;
+
+    hudPlayerMeta.textContent = `${data.team_name} (${data.team_code}) · ${data.self_uid}`;
+    document.title = `${data.team_name} (${data.team_code}) – TMR Esports`;
+
+    const signatureParts = [];
+
+    for (const slot of data.slots || []) {
+      const card = document.createElement("div");
+
+      if (slot.is_empty || !slot.uid) {
+        signatureParts.push(`empty:${slot.slot_index}`);
+        card.className = "cam-slot cam-slot--empty";
+
+        const emptyTitle = document.createElement("div");
+        emptyTitle.className = "cam-slot__empty-title";
+        emptyTitle.textContent = "EMPTY SLOT";
+
+        const emptySub = document.createElement("div");
+        emptySub.className = "cam-slot__empty-sub";
+        emptySub.textContent = `Slot ${slot.slot_index + 1} · Waiting for teammate`;
+
+        card.append(emptyTitle, emptySub);
+        teamGrid.appendChild(card);
+        continue;
+      }
+
+      signatureParts.push(`${slot.uid}:${slot.is_self ? "self" : "view"}`);
+      card.className = slot.is_self ? "cam-slot cam-slot--self" : "cam-slot";
+
+      const iframe = document.createElement("iframe");
+      iframe.className = "cam-slot__iframe";
+      iframe.title = `${slot.game_name} (${slot.uid})`;
+      iframe.allow = "camera *; microphone *; autoplay; display-capture; fullscreen";
+      iframe.allowFullscreen = true;
+      iframe.src = slot.feed_url;
+
+      if (slot.is_self) {
+        selfIframe = iframe;
+        selfFeedUrl = slot.feed_url;
+        iframe.addEventListener("load", () => {
+          setTimeout(() => {
+            sendVdoCommand({ speaker: speakerEnabled });
+          }, 600);
+        });
+      }
+
+      const header = document.createElement("div");
+      header.className = "cam-slot__overlay";
+
+      const identity = document.createElement("div");
+      identity.className = "cam-slot__identity";
+
+      if (slot.is_self) {
+        const youBadge = document.createElement("span");
+        youBadge.className = "you-badge";
+        youBadge.textContent = "YOU";
+        identity.appendChild(youBadge);
+      }
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "cam-slot__name";
+      nameEl.textContent = slot.game_name || slot.uid;
+
+      const uidEl = document.createElement("span");
+      uidEl.className = "cam-slot__uid mono";
+      uidEl.textContent = slot.uid;
+
+      identity.append(nameEl, uidEl);
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className = slot.is_active
+        ? "live-pill live-pill--on"
+        : "live-pill live-pill--off";
+      statusBadge.textContent = slot.is_active ? "LIVE" : "OFFLINE";
+      liveBadgeByUid.set(slot.uid, statusBadge);
+
+      header.append(identity, statusBadge);
+      card.append(iframe, header);
+      teamGrid.appendChild(card);
+    }
+
+    currentSlotSignature = signatureParts.join("|");
+  }
+
+  async function loadTeamCameras() {
+    const res = await fetch("/api/player/team/cameras");
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(
+        typeof body.detail === "string"
+          ? body.detail
+          : `Failed to load team cameras (${res.status}).`
+      );
+    }
+    renderCameraGrid(body);
+  }
+
+  async function refreshTeamStatus() {
+    if (!selfUid || isPollingTeam) return;
+    isPollingTeam = true;
+    try {
+      const res = await fetch("/api/player/team");
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403 || res.status === 404) {
+          showLoadError(
+            "Team Access Updated",
+            typeof body.detail === "string"
+              ? body.detail
+              : "Your team access is no longer active."
+          );
+        }
+        return;
+      }
+
+      const members = body.members || [];
+      const expectedParts = [];
+      for (let i = 0; i < 4; i += 1) {
+        if (i < members.length) {
+          const m = members[i];
+          expectedParts.push(`${m.uid}:${m.is_self ? "self" : "view"}`);
+        } else {
+          expectedParts.push(`empty:${i}`);
+        }
+      }
+      const nextSignature = expectedParts.join("|");
+
+      if (nextSignature !== currentSlotSignature) {
+        await loadTeamCameras();
+        return;
+      }
+
+      for (const member of members) {
+        const badge = liveBadgeByUid.get(member.uid);
+        if (badge) {
+          badge.className = member.is_active
+            ? "live-pill live-pill--on"
+            : "live-pill live-pill--off";
+          badge.textContent = member.is_active ? "LIVE" : "OFFLINE";
+        }
+      }
+    } catch {
+      // Ignore transient polling failures
+    } finally {
+      isPollingTeam = false;
+    }
   }
 
   async function releaseWakeLock() {
@@ -125,13 +282,16 @@
 
   async function leaveCameraStage() {
     const confirmed = window.confirm(
-      "Leave your camera session and return to the registration page?"
+      "Leave your team camera dashboard and return to the registration page?"
     );
     if (!confirmed) return;
 
-    stopHeartbeat();
-    if (activeSession?.uid) {
-      await sendHeartbeat(activeSession.uid, false);
+    stopAllTimers();
+    await sendHeartbeat(false);
+    try {
+      await fetch("/api/player/logout", { method: "POST" });
+    } catch {
+      // Ignore logout errors
     }
 
     await releaseWakeLock();
@@ -143,17 +303,10 @@
       }
     }
 
-    vdoIframe.src = "about:blank";
-    activeSession = null;
+    teamGrid.innerHTML = "";
+    selfUid = null;
     window.location.assign("/");
   }
-
-  vdoIframe.addEventListener("load", () => {
-    if (!activeSession || vdoIframe.src === "about:blank") return;
-    setTimeout(() => {
-      sendVdoCommand({ speaker: speakerEnabled });
-    }, 600);
-  });
 
   toggleCameraBtn.addEventListener("click", () => {
     cameraEnabled = !cameraEnabled;
@@ -176,14 +329,16 @@
     showHudToast(speakerEnabled ? "Speaker enabled" : "Speaker muted");
   });
 
-  reconnectBtn.addEventListener("click", () => {
-    if (!activeSession) return;
+  reconnectBtn.addEventListener("click", async () => {
+    if (!selfIframe || !selfFeedUrl) return;
     cameraEnabled = true;
     micEnabled = false;
     speakerEnabled = false;
     updateControlButtons();
-    vdoIframe.src = activeSession.push_url;
-    showHudToast("Reconnecting camera...");
+    await loadTeamCameras().catch(() => {
+      selfIframe.src = selfFeedUrl;
+    });
+    showHudToast("Reconnecting your camera...");
   });
 
   wakeLockBtn.addEventListener("click", async () => {
@@ -236,8 +391,8 @@
   leaveCameraBtn.addEventListener("click", leaveCameraStage);
 
   window.addEventListener("pagehide", () => {
-    if (!activeSession?.uid) return;
-    const payload = JSON.stringify({ uid: activeSession.uid, active: false });
+    if (!selfUid) return;
+    const payload = JSON.stringify({ uid: selfUid, active: false });
     if (navigator.sendBeacon) {
       navigator.sendBeacon(
         "/api/player/heartbeat",
@@ -258,9 +413,9 @@
       return;
     }
 
-    let response;
+    let signInResponse;
     try {
-      response = await fetch("/api/player/signin", {
+      signInResponse = await fetch("/api/player/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uid }),
@@ -274,22 +429,29 @@
       return;
     }
 
-    const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
+    const signInBody = await signInResponse.json().catch(() => ({}));
+    if (!signInResponse.ok) {
       const detail =
-        typeof body.detail === "string"
-          ? body.detail
-          : `Could not load player ${uid} (${response.status}).`;
+        typeof signInBody.detail === "string"
+          ? signInBody.detail
+          : `Could not load player ${uid} (${signInResponse.status}).`;
       showLoadError("Player Session Unavailable", detail);
       return;
     }
 
-    openCameraStage({
-      uid: body.uid,
-      game_name: body.game_name,
-      team: body.team,
-      push_url: body.push_url,
-    });
+    selfUid = signInBody.uid;
+
+    try {
+      await loadTeamCameras();
+    } catch (err) {
+      showLoadError("Team Access Required", err.message);
+      return;
+    }
+
+    updateControlButtons();
+    playerStatusShell.classList.add("hidden");
+    cameraStage.classList.remove("hidden");
+    startBackgroundSync();
   }
 
   initPlayerPage();

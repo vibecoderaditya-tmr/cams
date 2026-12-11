@@ -52,10 +52,26 @@ class Settings:
         )
         self.admin_uids: frozenset[str] = _parse_csv_set(os.getenv("ADMIN_UIDS", ""))
 
-        # Rate limiting for registration endpoint
+        # Rate limiting for registration & player endpoints
         self.rate_limit_requests: int = int(os.getenv("RATE_LIMIT_REQUESTS", "10"))
         self.rate_limit_window_seconds: int = int(
             os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60")
+        )
+        self.player_api_rate_limit_requests: int = int(
+            os.getenv("PLAYER_API_RATE_LIMIT_REQUESTS", "120")
+        )
+        self.player_api_rate_limit_window_seconds: int = int(
+            os.getenv("PLAYER_API_RATE_LIMIT_WINDOW_SECONDS", "60")
+        )
+
+        # Signed player session & feed authorization secret
+        explicit_secret = os.getenv("PLAYER_SESSION_SECRET", "").strip()
+        self.player_session_secret: str = explicit_secret or self._derive_fallback_secret()
+        self.player_session_ttl_seconds: int = int(
+            os.getenv("PLAYER_SESSION_TTL_SECONDS", "43200")
+        )
+        self.feed_token_ttl_seconds: int = int(
+            os.getenv("FEED_TOKEN_TTL_SECONDS", "300")
         )
 
         # CORS
@@ -65,6 +81,23 @@ class Settings:
             if raw_origins == "*"
             else [o.strip() for o in raw_origins.split(",") if o.strip()]
         )
+
+    def _derive_fallback_secret(self) -> str:
+        """Derive a deterministic signing secret when PLAYER_SESSION_SECRET is unset."""
+        import hashlib
+
+        sa = None
+        try:
+            sa = self.load_service_account_dict()
+        except Exception:
+            sa = None
+        if isinstance(sa, dict) and sa.get("private_key"):
+            seed = f"{sa.get('project_id', '')}:{sa['private_key']}"
+        elif self.firebase_web_api_key or self.firebase_database_url:
+            seed = f"{self.firebase_web_api_key}:{self.firebase_database_url}"
+        else:
+            seed = "tmr-esports-dev-player-session-secret"
+        return hashlib.sha256(seed.encode("utf-8")).hexdigest()
 
     def load_service_account_dict(self) -> dict[str, Any] | None:
         """Load Firebase service account credentials from JSON string or file path."""

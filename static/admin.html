@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Admin Dashboard</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=7" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=9" />
 </head>
 <body>
   <div class="page-shell">
@@ -13,7 +13,7 @@
         <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
         <div>
           <h1 class="brand__title">TMR Esports Admin</h1>
-          <p class="brand__subtitle">Player Camera &amp; VDO.Ninja Management</p>
+          <p class="brand__subtitle">Team, Player Camera &amp; VDO.Ninja Management</p>
         </div>
       </div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
@@ -67,14 +67,57 @@
         </div>
       </section>
 
-      <section class="card">
+      <div class="alert alert--error" id="dashboardAlert" role="alert"></div>
+      <div class="alert alert--success" id="dashboardSuccess" role="status"></div>
+
+      <!-- Teams Management Section -->
+      <section class="card" style="margin-top:20px;">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Team Management</h2>
+            <p class="card__desc">
+              Create teams (max 4 players each), copy Team Codes for registration, and manage rosters.
+            </p>
+          </div>
+          <span class="slot-pill slot-pill--neutral" id="unassignedBadge">0 Unassigned</span>
+        </div>
+
+        <form id="createTeamForm" class="toolbar" style="margin-bottom:0;" novalidate>
+          <div class="toolbar__group">
+            <input
+              class="form-input"
+              id="newTeamNameInput"
+              type="text"
+              placeholder="New Team Name (e.g. Team Alpha)"
+              maxlength="32"
+              style="max-width:320px;"
+              required
+            />
+            <button class="btn btn--primary btn--sm" id="createTeamBtn" type="submit">
+              Create Team
+            </button>
+          </div>
+          <div class="toolbar__group hidden" id="createdTeamBox" style="justify-content:flex-end;">
+            <span class="form-hint">Generated Code:</span>
+            <span class="team-card__code mono" id="createdTeamCodeText"></span>
+            <button class="btn btn--secondary btn--sm" id="copyCreatedCodeBtn" type="button">
+              Copy Code
+            </button>
+          </div>
+        </form>
+
+        <div class="teams-grid" id="teamsGrid"></div>
+      </section>
+
+      <!-- Registered Players Section -->
+      <section class="card" style="margin-top:20px;">
         <div class="toolbar">
           <div class="toolbar__group">
             <input
               class="form-input"
               id="searchInput"
               type="search"
-              placeholder="Search UID, Game Name, or Team..."
+              placeholder="Search UID, Game Name, Team, or Code..."
               style="max-width:340px;"
             />
           </div>
@@ -84,16 +127,13 @@
           </div>
         </div>
 
-        <div class="alert alert--error" id="dashboardAlert" role="alert"></div>
-        <div class="alert alert--success" id="dashboardSuccess" role="status"></div>
-
         <div class="table-wrap" style="margin-top:14px;">
           <table class="data-table">
             <thead>
               <tr>
                 <th>UID</th>
                 <th>Game Name</th>
-                <th>Team</th>
+                <th>Team / Code</th>
                 <th>Real Name / Contact</th>
                 <th>Status</th>
                 <th>Registered</th>
@@ -128,10 +168,6 @@
             <label class="form-label" for="editGameName">Game Name</label>
             <input class="form-input" id="editGameName" type="text" required maxlength="32" />
           </div>
-          <div class="form-field form-field--full">
-            <label class="form-label" for="editTeam">Team Name</label>
-            <input class="form-input" id="editTeam" type="text" required maxlength="32" />
-          </div>
           <div class="form-field">
             <label class="form-label" for="editRealName">Real Name</label>
             <input class="form-input" id="editRealName" type="text" maxlength="64" />
@@ -157,7 +193,79 @@
     </div>
   </div>
 
-  <script src="/static/js/clipboard.js?v=7"></script>
-  <script type="module" src="/static/js/admin.js?v=7"></script>
+  <!-- Assign / Reassign Player Team Modal -->
+  <div class="modal-backdrop" id="assignTeamModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="assignTeamModalTitle">
+    <div class="modal">
+      <div class="card__header" style="margin-bottom:14px;">
+        <div>
+          <h3 class="card__title" id="assignTeamModalTitle">Assign / Move Player Team</h3>
+          <p class="card__desc mono" id="assignTeamModalUid"></p>
+        </div>
+      </div>
+      <form id="assignTeamForm">
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label class="form-label" for="assignTeamSelect">Destination Team</label>
+            <select class="form-select" id="assignTeamSelect" required></select>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--secondary" id="cancelAssignTeamBtn" type="button">Cancel</button>
+          <button class="btn btn--primary" id="saveAssignTeamBtn" type="submit">Update Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Team Modal -->
+  <div class="modal-backdrop" id="editTeamModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editTeamModalTitle">
+    <div class="modal">
+      <div class="card__header" style="margin-bottom:14px;">
+        <div>
+          <h3 class="card__title" id="editTeamModalTitle">Edit Team</h3>
+          <p class="card__desc mono" id="editTeamModalCode"></p>
+        </div>
+      </div>
+      <form id="editTeamForm">
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label class="form-label" for="editTeamNameInput">Team Name</label>
+            <input class="form-input" id="editTeamNameInput" type="text" required maxlength="32" />
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--secondary" id="cancelEditTeamBtn" type="button">Cancel</button>
+          <button class="btn btn--primary" id="saveEditTeamBtn" type="submit">Save Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Team Members Modal -->
+  <div class="modal-backdrop" id="teamMembersModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="teamMembersTitle">
+    <div class="modal modal--wide">
+      <div class="card__header" style="margin-bottom:14px;">
+        <div>
+          <h3 class="card__title" id="teamMembersTitle">Team Members</h3>
+          <p class="card__desc mono" id="teamMembersSub"></p>
+        </div>
+        <button class="btn btn--secondary btn--sm" id="closeTeamMembersBtn" type="button">Close</button>
+      </div>
+
+      <div id="teamMembersList"></div>
+
+      <form id="assignMemberInlineForm" class="toolbar" style="margin-top:16px;margin-bottom:0;">
+        <div class="toolbar__group">
+          <select class="form-select" id="unassignedPlayerSelect" style="max-width:340px;"></select>
+          <button class="btn btn--primary btn--sm" id="assignMemberInlineBtn" type="submit">
+            Assign to Team
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/js/clipboard.js?v=9"></script>
+  <script type="module" src="/static/js/admin.js?v=9"></script>
 </body>
 </html>
