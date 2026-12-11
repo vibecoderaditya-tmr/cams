@@ -28,9 +28,7 @@
   const showHudBtn = document.getElementById("showHudBtn");
   const hideHudBtn = document.getElementById("hideHudBtn");
 
-  const hudPlayerName = document.getElementById("hudPlayerName");
   const hudPlayerMeta = document.getElementById("hudPlayerMeta");
-  const hudLiveBadge = document.getElementById("hudLiveBadge");
   const hudToast = document.getElementById("hudToast");
 
   const copyPushBtn = document.getElementById("copyPushBtn");
@@ -227,9 +225,6 @@
     toggleSpeakerBtn.className = speakerEnabled
       ? "hud-btn hud-btn--active"
       : "hud-btn hud-btn--muted";
-
-    hudLiveBadge.textContent = cameraEnabled ? "Camera On" : "Camera Paused";
-    hudLiveBadge.className = cameraEnabled ? "slot-pill" : "slot-pill slot-pill--full";
   }
 
   function openCameraStage(session) {
@@ -238,8 +233,7 @@
     micEnabled = false;
     speakerEnabled = false;
 
-    hudPlayerName.textContent = `${session.game_name} · ${session.team}`;
-    hudPlayerMeta.textContent = `UID: ${session.uid}`;
+    hudPlayerMeta.textContent = `${session.game_name} · ${session.team} · ${session.uid}`;
     openDirectLink.href = session.push_url;
     vdoIframe.src = session.push_url;
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=5" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -183,7 +183,7 @@
           <li>Each Free Fire UID can only be registered once.</li>
           <li>After submitting, your camera opens fullscreen inside this page with video and audio controls overlaid.</li>
           <li>Allow <strong>Camera</strong> (and optional microphone) access when prompted. Your mic starts <strong>muted by default</strong>.</li>
-          <li>Keep this page open during your match. If your device blocks the embedded camera, use <strong>Open Directly</strong> in the top bar.</li>
+          <li>Keep this page open during your match. If your device blocks the embedded camera, use <strong>Open Directly</strong> in the bottom bar.</li>
         </ul>
       </section>
     </main>
@@ -204,31 +204,10 @@
     </button>
 
     <div class="camera-overlay" id="cameraOverlay">
-      <div class="hud-bar">
-        <div class="hud-player">
-          <img class="hud-player__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
-          <div class="hud-player__meta">
-            <span class="hud-player__name" id="hudPlayerName">Player</span>
-            <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
-          </div>
-          <span class="slot-pill" id="hudLiveBadge">Camera Ready</span>
-        </div>
-
-        <div class="hud-actions">
-          <button class="hud-btn" id="copyPushBtn" type="button">Copy Link</button>
-          <a class="hud-btn" id="openDirectLink" href="#" target="_blank" rel="noopener">
-            Open Directly
-          </a>
-          <button class="hud-btn" id="hideHudBtn" type="button">Hide Controls</button>
-          <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
-            Leave
-          </button>
-        </div>
-      </div>
-
       <div class="hud-toast hidden" id="hudToast" role="status"></div>
 
       <div class="hud-dock">
+        <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
         <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
           Camera: On
         </button>
@@ -247,11 +226,19 @@
         <button class="hud-btn" id="fullscreenBtn" type="button">
           Fullscreen
         </button>
+        <button class="hud-btn" id="copyPushBtn" type="button">Copy Link</button>
+        <a class="hud-btn" id="openDirectLink" href="#" target="_blank" rel="noopener">
+          Open Directly
+        </a>
+        <button class="hud-btn" id="hideHudBtn" type="button">Hide</button>
+        <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
+          Leave
+        </button>
       </div>
     </div>
   </section>
 
-  <script src="/static/js/clipboard.js?v=4"></script>
-  <script src="/static/js/register.js?v=4"></script>
+  <script src="/static/js/clipboard.js?v=5"></script>
+  <script src="/static/js/register.js?v=5"></script>
 </body>
 </html>
