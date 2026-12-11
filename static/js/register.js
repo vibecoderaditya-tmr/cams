@@ -262,14 +262,12 @@
 
   copyPushBtn.addEventListener("click", async () => {
     if (!lastPushUrl) return;
-    try {
-      await navigator.clipboard.writeText(lastPushUrl);
+    const copied = await window.tmrCopyToClipboard(lastPushUrl);
+    if (copied) {
       copyPushBtn.textContent = "Copied!";
       setTimeout(() => {
         copyPushBtn.textContent = "Copy Push Link";
       }, 1800);
-    } catch {
-      showAlert("Could not copy automatically. Use the 'Open Camera Now' button.");
     }
   });
 

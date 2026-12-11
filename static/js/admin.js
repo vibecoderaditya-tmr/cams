@@ -94,13 +94,13 @@ async function apiFetch(path, options = {}) {
 }
 
 async function copyText(text, label) {
-  try {
-    await navigator.clipboard.writeText(text);
+  const copied = await window.tmrCopyToClipboard(text);
+  if (copied) {
     hideBanner(dashboardAlert);
     showBanner(dashboardSuccess, `${label} copied to clipboard.`);
     setTimeout(() => hideBanner(dashboardSuccess), 2500);
-  } catch {
-    showBanner(dashboardAlert, "Failed to copy to clipboard.");
+  } else {
+    showBanner(dashboardAlert, "Automatic copy was blocked; copy from the prompt dialog.");
   }
 }
 
