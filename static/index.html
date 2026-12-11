@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/css/styles.css" />
 </head>
 <body>
-  <div class="page-shell page-shell--narrow">
+  <div class="page-shell page-shell--narrow" id="registrationShell">
     <header class="topbar">
       <div class="brand">
         <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
@@ -25,7 +25,7 @@
           <div>
             <h2 class="card__title">Player Camera Registration</h2>
             <p class="card__desc">
-              Register your Free Fire UID to launch your VDO.Ninja camera link.
+              Register your Free Fire UID to launch your embedded VDO.Ninja camera.
             </p>
           </div>
           <span class="slot-pill" id="countBadge">0 Registered</span>
@@ -114,28 +114,13 @@
 
             <div class="form-field form-field--full">
               <button class="btn btn--primary btn--block" id="submitBtn" type="submit">
-                <span id="submitBtnText">Register &amp; Open Camera</span>
+                <span id="submitBtnText">Register &amp; Start Camera</span>
               </button>
             </div>
           </div>
         </form>
 
         <div class="alert alert--error" id="formAlert" role="alert"></div>
-
-        <div class="redirect-panel hidden" id="redirectPanel">
-          <div class="alert alert--success is-visible" id="successBanner"></div>
-          <p class="card__desc" id="redirectCountdown">
-            Redirecting to your VDO.Ninja camera page...
-          </p>
-          <div class="redirect-panel__actions">
-            <a class="btn btn--primary" id="manualPushLink" href="#" rel="noopener">
-              Open Camera Now
-            </a>
-            <button class="btn btn--secondary" id="copyPushBtn" type="button">
-              Copy Push Link
-            </button>
-          </div>
-        </div>
       </section>
 
       <section class="card">
@@ -143,13 +128,75 @@
         <ul class="instructions">
           <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits), in-game name, and team name.</li>
           <li>Each Free Fire UID can only be registered once.</li>
-          <li>After submitting, you will be redirected automatically to <strong>VDO.Ninja</strong>.</li>
-          <li>Allow <strong>Camera access</strong> when prompted. Your microphone is disabled automatically by default.</li>
-          <li>Keep the camera tab open and active during your match.</li>
+          <li>After submitting, your camera opens fullscreen inside this page with video and audio controls overlaid.</li>
+          <li>Allow <strong>Camera</strong> (and optional microphone) access when prompted. Your mic starts <strong>muted by default</strong>.</li>
+          <li>Keep this page open during your match. If your device blocks the embedded camera, use <strong>Open Directly</strong> in the top bar.</li>
         </ul>
       </section>
     </main>
   </div>
+
+  <!-- Fullscreen Embedded VDO.Ninja Camera Stage -->
+  <section class="camera-stage hidden" id="cameraStage" aria-label="Live Player Camera">
+    <iframe
+      class="camera-stage__iframe"
+      id="vdoIframe"
+      title="TMR Esports VDO.Ninja Player Camera"
+      allow="camera *; microphone *; autoplay; display-capture; fullscreen"
+      allowfullscreen
+    ></iframe>
+
+    <button class="hud-reveal-btn hidden" id="showHudBtn" type="button">
+      Show Controls
+    </button>
+
+    <div class="camera-overlay" id="cameraOverlay">
+      <div class="hud-bar">
+        <div class="hud-player">
+          <img class="hud-player__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
+          <div class="hud-player__meta">
+            <span class="hud-player__name" id="hudPlayerName">Player</span>
+            <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
+          </div>
+          <span class="slot-pill" id="hudLiveBadge">Camera Ready</span>
+        </div>
+
+        <div class="hud-actions">
+          <button class="hud-btn" id="copyPushBtn" type="button">Copy Link</button>
+          <a class="hud-btn" id="openDirectLink" href="#" target="_blank" rel="noopener">
+            Open Directly
+          </a>
+          <button class="hud-btn" id="hideHudBtn" type="button">Hide Controls</button>
+          <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
+            Leave
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-toast hidden" id="hudToast" role="status"></div>
+
+      <div class="hud-dock">
+        <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
+          Camera: On
+        </button>
+        <button class="hud-btn hud-btn--muted" id="toggleMicBtn" type="button">
+          Mic: Muted
+        </button>
+        <button class="hud-btn hud-btn--muted" id="toggleSpeakerBtn" type="button">
+          Speaker: Muted
+        </button>
+        <button class="hud-btn" id="reconnectBtn" type="button">
+          Reconnect
+        </button>
+        <button class="hud-btn" id="wakeLockBtn" type="button">
+          Keep Awake
+        </button>
+        <button class="hud-btn" id="fullscreenBtn" type="button">
+          Fullscreen
+        </button>
+      </div>
+    </div>
+  </section>
 
   <script src="/static/js/clipboard.js"></script>
   <script src="/static/js/register.js"></script>

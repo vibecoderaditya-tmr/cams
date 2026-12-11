@@ -48,7 +48,7 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
     )
     assert (
         updated_data["push_url"]
-        == "https://vdo.ninja/?push=555666777&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&audiodevice=0"
+        == "https://vdo.ninja/?push=555666777&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&mute"
     )
     assert memory_store.get_cams()["555666777"] == updated_data["view_url"]
 

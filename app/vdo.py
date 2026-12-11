@@ -12,12 +12,12 @@ def build_push_url(
     stream_id: str,
     base_url: str = "https://vdo.ninja/",
 ) -> str:
-    """Generate the VDO.Ninja Push link with mic disabled by default."""
+    """Generate the VDO.Ninja Push link with microphone muted by default."""
     base = base_url.rstrip("/") + "/"
     return (
         f"{base}?push={quote(stream_id, safe='')}"
         "&width=320&height=180&framerate=24&webcam&fullscreen&autostart"
-        "&outboundvideobitrate=300&audiodevice=0"
+        "&outboundvideobitrate=300&mute"
     )
 
 
