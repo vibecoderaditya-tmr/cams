@@ -17,7 +17,6 @@
   const formAlert = document.getElementById("formAlert");
   const duplicateSignInBox = document.getElementById("duplicateSignInBox");
   const duplicateSignInBtn = document.getElementById("duplicateSignInBtn");
-  const countBadge = document.getElementById("countBadge");
 
   const errorEls = {
     uid: document.getElementById("uidError"),
@@ -152,20 +151,6 @@
     );
   }
 
-  async function refreshPlayerCount() {
-    try {
-      const res = await fetch("/api/players/count");
-      if (!res.ok) throw new Error("Unable to fetch count");
-      const data = await res.json();
-      const count = Number(data.registered_count || 0);
-      countBadge.className = "slot-pill";
-      countBadge.textContent = `${count} Registered`;
-    } catch {
-      countBadge.className = "slot-pill slot-pill--neutral";
-      countBadge.textContent = "Live Registration";
-    }
-  }
-
   function redirectToPlayerPage(uid) {
     window.location.assign(`/player-${encodeURIComponent(uid)}`);
   }
@@ -215,7 +200,6 @@
               ? body.detail[0].msg
               : `Registration failed (${response.status}). Please check your details and try again.`;
         showAlert(detail, response.status === 409);
-        await refreshPlayerCount();
         return;
       }
 
@@ -292,6 +276,4 @@
     signinUidInput.value = uid;
     await performSignIn(uid);
   });
-
-  refreshPlayerCount();
 })();
