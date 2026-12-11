@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMR Esports – Admin Dashboard</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
+        <div>
+          <h1 class="brand__title">TMR Esports Admin</h1>
+          <p class="brand__subtitle">Tournament Player &amp; VDO.Ninja Management</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <span class="form-hint hidden" id="adminIdentity"></span>
+        <button class="btn btn--secondary btn--sm hidden" id="logoutBtn" type="button">Sign Out</button>
+        <a class="nav-link" href="/">Registration Page</a>
+      </div>
+    </header>
+
+    <!-- Firebase Auth Login Gate -->
+    <section class="card page-shell--narrow" id="loginCard" style="margin: 32px auto;">
+      <div class="card__header">
+        <div>
+          <h2 class="card__title">Administrator Sign In</h2>
+          <p class="card__desc">Sign in with your authorized Firebase administrator account.</p>
+        </div>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label class="form-label" for="adminEmail">Email</label>
+            <input class="form-input" id="adminEmail" type="email" required autocomplete="email" placeholder="admin@tmresports.com" />
+          </div>
+          <div class="form-field form-field--full">
+            <label class="form-label" for="adminPassword">Password</label>
+            <input class="form-input" id="adminPassword" type="password" required autocomplete="current-password" placeholder="••••••••" />
+          </div>
+          <div class="form-field form-field--full">
+            <button class="btn btn--primary btn--block" id="loginBtn" type="submit">Sign In</button>
+          </div>
+        </div>
+      </form>
+      <div class="alert alert--error" id="loginAlert" role="alert"></div>
+    </section>
+
+    <!-- Main Admin Dashboard -->
+    <main class="hidden" id="dashboardMain">
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-card__label">Tournament</div>
+          <div class="stat-card__value mono" id="statTournament">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__label">Registered Players</div>
+          <div class="stat-card__value" id="statRegistered">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__label">Max Capacity</div>
+          <div class="stat-card__value" id="statCapacity">48</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__label">Available Slots</div>
+          <div class="stat-card__value" id="statAvailable">48</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <div class="toolbar__group">
+            <select class="form-select" id="tournamentSelect" style="max-width:210px;" aria-label="Filter by tournament"></select>
+            <input
+              class="form-input mono"
+              id="tournamentCustomInput"
+              type="text"
+              placeholder="Or enter Tournament ID"
+              style="max-width:200px;"
+            />
+            <button class="btn btn--secondary btn--sm" id="loadTournamentBtn" type="button">Load</button>
+          </div>
+          <div class="toolbar__group" style="justify-content:flex-end;">
+            <input
+              class="form-input"
+              id="searchInput"
+              type="search"
+              placeholder="Search UID, Game Name, or Team..."
+              style="max-width:280px;"
+            />
+            <button class="btn btn--secondary btn--sm" id="refreshBtn" type="button">Refresh</button>
+            <button class="btn btn--primary btn--sm" id="exportCsvBtn" type="button">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="alert alert--error" id="dashboardAlert" role="alert"></div>
+        <div class="alert alert--success" id="dashboardSuccess" role="status"></div>
+
+        <div class="table-wrap" style="margin-top:14px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>UID</th>
+                <th>Game Name</th>
+                <th>Team</th>
+                <th>Real Name / Contact</th>
+                <th>Status</th>
+                <th>Registered</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="playersTableBody">
+              <tr>
+                <td colspan="7" style="text-align:center;color:var(--text-secondary);">
+                  No players loaded.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Edit Player Modal -->
+  <div class="modal-backdrop" id="editModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+    <div class="modal">
+      <div class="card__header" style="margin-bottom:14px;">
+        <div>
+          <h3 class="card__title" id="editModalTitle">Edit Player</h3>
+          <p class="card__desc mono" id="editModalUid"></p>
+        </div>
+      </div>
+      <form id="editPlayerForm">
+        <div class="form-grid">
+          <div class="form-field form-field--full">
+            <label class="form-label" for="editGameName">Game Name</label>
+            <input class="form-input" id="editGameName" type="text" required maxlength="32" />
+          </div>
+          <div class="form-field form-field--full">
+            <label class="form-label" for="editTeam">Team Name</label>
+            <input class="form-input" id="editTeam" type="text" required maxlength="32" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editRealName">Real Name</label>
+            <input class="form-input" id="editRealName" type="text" maxlength="64" />
+          </div>
+          <div class="form-field">
+            <label class="form-label" for="editContact">Contact</label>
+            <input class="form-input" id="editContact" type="text" maxlength="64" />
+          </div>
+          <div class="form-field form-field--full">
+            <label class="form-label" for="editStatus">Registration Status</label>
+            <select class="form-select" id="editStatus">
+              <option value="registered">Registered</option>
+              <option value="checked_in">Checked In</option>
+              <option value="disqualified">Disqualified</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--secondary" id="cancelEditBtn" type="button">Cancel</button>
+          <button class="btn btn--primary" id="saveEditBtn" type="submit">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="/static/js/admin.js"></script>
+</body>
+</html>

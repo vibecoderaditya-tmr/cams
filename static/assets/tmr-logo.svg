@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none" role="img" aria-label="TMR Esports Logo">
+  <defs>
+    <linearGradient id="tmrGrad" x1="12" y1="10" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff3b5c" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <path d="M60 6L108 26V60C108 88.5 87.6 106.4 60 114C32.4 106.4 12 88.5 12 60V26L60 6Z" fill="#121622" stroke="url(#tmrGrad)" stroke-width="4" />
+  <path d="M26 38H94L88 50H67V88H53V50H32L26 38Z" fill="url(#tmrGrad)" />
+  <circle cx="60" cy="24" r="4" fill="#f59e0b" />
+</svg>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMR Esports – Player Camera Registration</title>
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="page-shell page-shell--narrow">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
+        <div>
+          <h1 class="brand__title">TMR Esports</h1>
+          <p class="brand__subtitle">Official Player Facecam Registration</p>
+        </div>
+      </div>
+      <a class="nav-link" href="/admin">Admin Dashboard</a>
+    </header>
+
+    <main>
+      <section class="card" id="registrationCard">
+        <div class="card__header">
+          <div>
+            <h2 class="card__title">Tournament Player Registration</h2>
+            <p class="card__desc">
+              Register your Free Fire UID to launch your tournament VDO.Ninja camera link.
+            </p>
+          </div>
+          <span class="slot-pill slot-pill--neutral" id="slotBadge">Checking slots...</span>
+        </div>
+
+        <form id="registrationForm" novalidate>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label" for="uid">
+                Free Fire UID <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input mono"
+                id="uid"
+                name="uid"
+                type="text"
+                inputmode="numeric"
+                placeholder="e.g. 123456789"
+                autocomplete="off"
+                required
+              />
+              <span class="field-error" id="uidError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="tournament_id">
+                Tournament ID <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input mono"
+                id="tournament_id"
+                name="tournament_id"
+                type="text"
+                placeholder="e.g. TMR2026"
+                autocomplete="off"
+                required
+              />
+              <span class="field-error" id="tournamentError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="game_name">
+                In-Game Name (IGN) <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input"
+                id="game_name"
+                name="game_name"
+                type="text"
+                placeholder="e.g. ADITYA"
+                maxlength="32"
+                required
+              />
+              <span class="field-error" id="gameNameError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="team">
+                Team Name <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input"
+                id="team"
+                name="team"
+                type="text"
+                placeholder="e.g. TMR"
+                maxlength="32"
+                required
+              />
+              <span class="field-error" id="teamError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="real_name">
+                Player Real Name <span class="form-hint">(Optional)</span>
+              </label>
+              <input
+                class="form-input"
+                id="real_name"
+                name="real_name"
+                type="text"
+                placeholder="Full name"
+                maxlength="64"
+              />
+              <span class="field-error" id="realNameError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="contact">
+                Contact Info <span class="form-hint">(Optional)</span>
+              </label>
+              <input
+                class="form-input"
+                id="contact"
+                name="contact"
+                type="text"
+                placeholder="Discord / WhatsApp / Phone"
+                maxlength="64"
+              />
+              <span class="field-error" id="contactError"></span>
+            </div>
+
+            <div class="form-field form-field--full">
+              <button class="btn btn--primary btn--block" id="submitBtn" type="submit">
+                <span id="submitBtnText">Register &amp; Open Camera</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div class="alert alert--error" id="formAlert" role="alert"></div>
+
+        <div class="redirect-panel hidden" id="redirectPanel">
+          <div class="alert alert--success is-visible" id="successBanner"></div>
+          <p class="card__desc" id="redirectCountdown">
+            Redirecting to your VDO.Ninja camera page...
+          </p>
+          <div class="redirect-panel__actions">
+            <a class="btn btn--primary" id="manualPushLink" href="#" rel="noopener">
+              Open Camera Now
+            </a>
+            <button class="btn btn--secondary" id="copyPushBtn" type="button">
+              Copy Push Link
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card__title">Player Camera Instructions</h3>
+        <ul class="instructions">
+          <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits) and assigned <strong>Tournament ID</strong>.</li>
+          <li>Each UID can only be registered once per tournament (maximum 48 players per tournament).</li>
+          <li>After submitting, you will be redirected automatically to <strong>VDO.Ninja</strong>.</li>
+          <li>Allow <strong>Camera access</strong> when prompted. Your microphone is disabled automatically by default.</li>
+          <li>Keep the camera tab open and active during your tournament match.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/js/register.js"></script>
+</body>
+</html>
