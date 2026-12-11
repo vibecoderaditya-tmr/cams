@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMR Esports – Player Camera</title>
+  <link rel="stylesheet" href="/static/css/styles.css?v=7" />
+</head>
+<body>
+  <div class="page-shell page-shell--narrow" id="playerStatusShell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand__logo" src="/static/assets/tmr-logo.svg" alt="TMR Esports" />
+        <div>
+          <h1 class="brand__title">TMR Esports</h1>
+          <p class="brand__subtitle">Player Facecam Session</p>
+        </div>
+      </div>
+      <a class="nav-link" href="/">Back to Registration</a>
+    </header>
+
+    <main>
+      <section class="card" id="playerStatusCard">
+        <h2 class="card__title" id="statusTitle">Loading Camera...</h2>
+        <p class="card__desc" id="statusMessage">
+          Connecting your registered VDO.Ninja camera session...
+        </p>
+        <div class="alert alert--error" id="playerErrorAlert" role="alert"></div>
+        <div style="margin-top:18px;" class="hidden" id="backHomeBox">
+          <a class="btn btn--primary" href="/">Go to Registration / Sign In</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Fullscreen Embedded VDO.Ninja Camera Stage -->
+  <section class="camera-stage hidden" id="cameraStage" aria-label="Live Player Camera">
+    <iframe
+      class="camera-stage__iframe"
+      id="vdoIframe"
+      title="TMR Esports VDO.Ninja Player Camera"
+      allow="camera *; microphone *; autoplay; display-capture; fullscreen"
+      allowfullscreen
+    ></iframe>
+
+    <div class="camera-overlay" id="cameraOverlay">
+      <div class="hud-toast hidden" id="hudToast" role="status"></div>
+
+      <div class="hud-dock">
+        <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
+        <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
+          Camera: On
+        </button>
+        <button class="hud-btn hud-btn--muted" id="toggleMicBtn" type="button">
+          Mic: Muted
+        </button>
+        <button class="hud-btn hud-btn--muted" id="toggleSpeakerBtn" type="button">
+          Speaker: Muted
+        </button>
+        <button class="hud-btn" id="reconnectBtn" type="button">
+          Reconnect
+        </button>
+        <button class="hud-btn" id="wakeLockBtn" type="button">
+          Keep Awake
+        </button>
+        <button class="hud-btn" id="fullscreenBtn" type="button">
+          Fullscreen
+        </button>
+        <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
+          Leave
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script src="/static/js/player.js?v=7"></script>
+</body>
+</html>

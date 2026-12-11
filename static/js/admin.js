@@ -45,6 +45,7 @@ let currentPlayers = [];
 let activeLinksCount = 0;
 let editingUid = null;
 let refreshIntervalId = null;
+let isFetchingPlayers = false;
 
 function showBanner(el, message) {
   el.textContent = message;
@@ -219,8 +220,12 @@ function renderPlayersTable() {
   }
 }
 
-async function loadPlayers() {
-  hideBanner(dashboardAlert);
+async function loadPlayers(silent = false) {
+  if (!currentUser || isFetchingPlayers) return;
+  isFetchingPlayers = true;
+  if (!silent) {
+    hideBanner(dashboardAlert);
+  }
   try {
     const data = await apiFetch("/api/players");
     currentPlayers = data.players || [];
@@ -230,8 +235,13 @@ async function loadPlayers() {
         : currentPlayers.filter((p) => p.is_link_active).length;
     updateStats();
     renderPlayersTable();
+    if (silent) {
+      hideBanner(dashboardAlert);
+    }
   } catch (err) {
     showBanner(dashboardAlert, err.message);
+  } finally {
+    isFetchingPlayers = false;
   }
 }
 
@@ -350,8 +360,12 @@ async function initAdmin() {
       logoutBtn.classList.remove("hidden");
       adminIdentity.classList.remove("hidden");
       adminIdentity.textContent = user.email || user.uid;
-      await loadPlayers();
-      refreshIntervalId = setInterval(loadPlayers, 15000);
+      await loadPlayers(false);
+      refreshIntervalId = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          loadPlayers(true);
+        }
+      }, 2000);
     } else {
       dashboardMain.classList.add("hidden");
       logoutBtn.classList.add("hidden");
@@ -388,7 +402,12 @@ logoutBtn.addEventListener("click", async () => {
   }
 });
 
-refreshBtn.addEventListener("click", loadPlayers);
+refreshBtn.addEventListener("click", () => loadPlayers(false));
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && currentUser) {
+    loadPlayers(true);
+  }
+});
 searchInput.addEventListener("input", renderPlayersTable);
 exportCsvBtn.addEventListener("click", exportCsv);
 cancelEditBtn.addEventListener("click", closeEditModal);

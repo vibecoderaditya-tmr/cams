@@ -9,6 +9,9 @@ def test_pages_and_health_load(client: TestClient) -> None:
     assert client.get("/api/health").json() == {"status": "ok"}
     assert client.get("/").status_code == 200
     assert client.get("/admin").status_code == 200
+    player_page = client.get("/player-123456789")
+    assert player_page.status_code == 200
+    assert "vdoIframe" in player_page.text
 
     cfg = client.get("/api/config")
     assert cfg.status_code == 200

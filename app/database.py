@@ -14,7 +14,7 @@ from app.firebase_app import ensure_firebase_app
 from app.models import PlayerRecord, PlayerRegistrationRequest, PlayerUpdateRequest
 from app.vdo import build_push_url, build_stream_id, build_view_url
 
-ACTIVE_LINK_TTL_SECONDS = 45
+ACTIVE_LINK_TTL_SECONDS = 30
 
 
 class DuplicateUIDError(Exception):

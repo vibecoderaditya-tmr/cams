@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=6" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=7" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -181,54 +181,14 @@
         <ul class="instructions">
           <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits), in-game name, and team name.</li>
           <li>Each Free Fire UID can only be registered once.</li>
-          <li>After submitting, your camera opens fullscreen inside this page with video and audio controls overlaid.</li>
+          <li>After submitting, you will open your dedicated <code>/player-&lt;UID&gt;</code> camera page with fullscreen video and bottom controls.</li>
           <li>Allow <strong>Camera</strong> (and optional microphone) access when prompted. Your mic starts <strong>muted by default</strong>.</li>
-          <li>Keep this page open during your match.</li>
+          <li>Keep the camera page open during your match.</li>
         </ul>
       </section>
     </main>
   </div>
 
-  <!-- Fullscreen Embedded VDO.Ninja Camera Stage -->
-  <section class="camera-stage hidden" id="cameraStage" aria-label="Live Player Camera">
-    <iframe
-      class="camera-stage__iframe"
-      id="vdoIframe"
-      title="TMR Esports VDO.Ninja Player Camera"
-      allow="camera *; microphone *; autoplay; display-capture; fullscreen"
-      allowfullscreen
-    ></iframe>
-
-    <div class="camera-overlay" id="cameraOverlay">
-      <div class="hud-toast hidden" id="hudToast" role="status"></div>
-
-      <div class="hud-dock">
-        <span class="hud-player__sub mono" id="hudPlayerMeta">UID: —</span>
-        <button class="hud-btn hud-btn--active" id="toggleCameraBtn" type="button">
-          Camera: On
-        </button>
-        <button class="hud-btn hud-btn--muted" id="toggleMicBtn" type="button">
-          Mic: Muted
-        </button>
-        <button class="hud-btn hud-btn--muted" id="toggleSpeakerBtn" type="button">
-          Speaker: Muted
-        </button>
-        <button class="hud-btn" id="reconnectBtn" type="button">
-          Reconnect
-        </button>
-        <button class="hud-btn" id="wakeLockBtn" type="button">
-          Keep Awake
-        </button>
-        <button class="hud-btn" id="fullscreenBtn" type="button">
-          Fullscreen
-        </button>
-        <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
-          Leave
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <script src="/static/js/register.js?v=6"></script>
+  <script src="/static/js/register.js?v=7"></script>
 </body>
 </html>

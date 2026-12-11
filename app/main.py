@@ -108,6 +108,13 @@ def create_app() -> FastAPI:
             headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
         )
 
+    @application.get("/player-{uid}", include_in_schema=False)
+    def serve_player_camera_page(uid: str) -> FileResponse:
+        return FileResponse(
+            STATIC_DIR / "player.html",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+        )
+
     @application.get("/api/health")
     def health_check() -> dict[str, str]:
         return {"status": "ok"}

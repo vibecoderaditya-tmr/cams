@@ -4,13 +4,13 @@ Web-based player registration and VDO.Ninja camera onboarding system for **TMR E
 
 ## Features
 
-- **Player Registration (`/`)**: Mobile-friendly TMR Esports registration form (`Free Fire UID`, `In-Game Name`, `Team Name`, optional `Real Name` and `Contact`), duplicate UID protection, and an embedded fullscreen **VDO.Ninja** camera stage with overlay video/audio controls (camera toggle, mic mute/unmute, speaker mute, reconnect, wake lock, and fullscreen).
+- **Player Registration & Camera (`/`, `/player-{uid}`)**: Mobile-friendly TMR Esports registration and returning-player UID sign-in form (`Free Fire UID`, `In-Game Name`, `Team Name`, optional `Real Name` and `Contact`), redirecting to `/player-{uid}` with an embedded fullscreen **VDO.Ninja** camera stage and bottom overlay controls (`Camera`, `Mic`, `Speaker`, `Reconnect`, `Keep Awake`, `Fullscreen`, and `Leave`).
 - **VDO.Ninja Integration**: Uses the player's Free Fire UID directly as the `stream_id`, generates Push (`&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&mute`) and View (`&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio`) links without `&label=`.
 - **Firebase Realtime Database**:
   - Stores player records under `players/{uid}` using atomic per-UID transactions to prevent duplicate registrations.
   - Stores `uid: view_url` pairs under `cams/{uid}`.
   - Keeps database rules locked (`firebase.database.rules.json`).
-- **Admin Dashboard (`/admin`)**: Secured with **Firebase Authentication**, supports search by UID/IGN/Team, Copy Push/View links, Edit/Delete player records, and CSV export.
+- **Admin Dashboard (`/admin`)**: Secured with **Firebase Authentication**, live **Active Links** counter (2-second auto-refresh via player heartbeat), search by UID/IGN/Team, Copy Push/View links, Edit/Delete player records, and CSV export.
 - **Deployment Ready**: Configured for both **Vercel** (`vercel.json` + `api/index.py`) and **Coolify** (`Dockerfile`).
 
 ---
