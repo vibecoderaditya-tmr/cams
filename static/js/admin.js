@@ -18,7 +18,7 @@ const logoutBtn = document.getElementById("logoutBtn");
 const dashboardMain = document.getElementById("dashboardMain");
 
 const statRegistered = document.getElementById("statRegistered");
-const statCheckedIn = document.getElementById("statCheckedIn");
+const statActiveLinks = document.getElementById("statActiveLinks");
 const statTeams = document.getElementById("statTeams");
 
 const searchInput = document.getElementById("searchInput");
@@ -42,7 +42,9 @@ const cancelEditBtn = document.getElementById("cancelEditBtn");
 let firebaseAuth = null;
 let currentUser = null;
 let currentPlayers = [];
+let activeLinksCount = 0;
 let editingUid = null;
+let refreshIntervalId = null;
 
 function showBanner(el, message) {
   el.textContent = message;
@@ -100,12 +102,11 @@ async function copyText(text, label) {
 }
 
 function updateStats() {
-  const checkedInCount = currentPlayers.filter((p) => p.status === "checked_in").length;
   const uniqueTeams = new Set(
     currentPlayers.map((p) => p.team.trim().toLowerCase()).filter(Boolean)
   );
   statRegistered.textContent = String(currentPlayers.length);
-  statCheckedIn.textContent = String(checkedInCount);
+  statActiveLinks.textContent = String(activeLinksCount);
   statTeams.textContent = String(uniqueTeams.size);
 }
 
@@ -165,6 +166,13 @@ function renderPlayersTable() {
     badge.className = `status-badge status-badge--${player.status}`;
     badge.textContent = player.status.replace("_", " ");
     tdStatus.appendChild(badge);
+    if (player.is_link_active) {
+      const livePill = document.createElement("span");
+      livePill.className = "status-badge status-badge--registered";
+      livePill.style.marginLeft = "6px";
+      livePill.textContent = "Live";
+      tdStatus.appendChild(livePill);
+    }
     tr.appendChild(tdStatus);
 
     const tdTime = document.createElement("td");
@@ -216,6 +224,10 @@ async function loadPlayers() {
   try {
     const data = await apiFetch("/api/players");
     currentPlayers = data.players || [];
+    activeLinksCount =
+      typeof data.active_links_count === "number"
+        ? data.active_links_count
+        : currentPlayers.filter((p) => p.is_link_active).length;
     updateStats();
     renderPlayersTable();
   } catch (err) {
@@ -328,6 +340,10 @@ async function initAdmin() {
 
   onAuthStateChanged(firebaseAuth, async (user) => {
     currentUser = user;
+    if (refreshIntervalId) {
+      clearInterval(refreshIntervalId);
+      refreshIntervalId = null;
+    }
     if (user) {
       loginCard.classList.add("hidden");
       dashboardMain.classList.remove("hidden");
@@ -335,6 +351,7 @@ async function initAdmin() {
       adminIdentity.classList.remove("hidden");
       adminIdentity.textContent = user.email || user.uid;
       await loadPlayers();
+      refreshIntervalId = setInterval(loadPlayers, 15000);
     } else {
       dashboardMain.classList.add("hidden");
       logoutBtn.classList.add("hidden");

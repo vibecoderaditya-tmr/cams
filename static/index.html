@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=5" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=6" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -183,7 +183,7 @@
           <li>Each Free Fire UID can only be registered once.</li>
           <li>After submitting, your camera opens fullscreen inside this page with video and audio controls overlaid.</li>
           <li>Allow <strong>Camera</strong> (and optional microphone) access when prompted. Your mic starts <strong>muted by default</strong>.</li>
-          <li>Keep this page open during your match. If your device blocks the embedded camera, use <strong>Open Directly</strong> in the bottom bar.</li>
+          <li>Keep this page open during your match.</li>
         </ul>
       </section>
     </main>
@@ -198,10 +198,6 @@
       allow="camera *; microphone *; autoplay; display-capture; fullscreen"
       allowfullscreen
     ></iframe>
-
-    <button class="hud-reveal-btn hidden" id="showHudBtn" type="button">
-      Show Controls
-    </button>
 
     <div class="camera-overlay" id="cameraOverlay">
       <div class="hud-toast hidden" id="hudToast" role="status"></div>
@@ -226,11 +222,6 @@
         <button class="hud-btn" id="fullscreenBtn" type="button">
           Fullscreen
         </button>
-        <button class="hud-btn" id="copyPushBtn" type="button">Copy Link</button>
-        <a class="hud-btn" id="openDirectLink" href="#" target="_blank" rel="noopener">
-          Open Directly
-        </a>
-        <button class="hud-btn" id="hideHudBtn" type="button">Hide</button>
         <button class="hud-btn hud-btn--muted" id="leaveCameraBtn" type="button">
           Leave
         </button>
@@ -238,7 +229,6 @@
     </div>
   </section>
 
-  <script src="/static/js/clipboard.js?v=5"></script>
-  <script src="/static/js/register.js?v=5"></script>
+  <script src="/static/js/register.js?v=6"></script>
 </body>
 </html>

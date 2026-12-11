@@ -24,15 +24,10 @@
 
   const cameraStage = document.getElementById("cameraStage");
   const vdoIframe = document.getElementById("vdoIframe");
-  const cameraOverlay = document.getElementById("cameraOverlay");
-  const showHudBtn = document.getElementById("showHudBtn");
-  const hideHudBtn = document.getElementById("hideHudBtn");
 
   const hudPlayerMeta = document.getElementById("hudPlayerMeta");
   const hudToast = document.getElementById("hudToast");
 
-  const copyPushBtn = document.getElementById("copyPushBtn");
-  const openDirectLink = document.getElementById("openDirectLink");
   const leaveCameraBtn = document.getElementById("leaveCameraBtn");
 
   const toggleCameraBtn = document.getElementById("toggleCameraBtn");
@@ -57,6 +52,7 @@
   let speakerEnabled = false;
   let wakeLockSentinel = null;
   let toastTimer = null;
+  let heartbeatTimer = null;
 
   function showAlert(message, showDuplicateShortcut = false) {
     formAlert.textContent = message;
@@ -227,6 +223,35 @@
       : "hud-btn hud-btn--muted";
   }
 
+  async function sendHeartbeat(uid, active) {
+    if (!uid) return;
+    try {
+      await fetch("/api/player/heartbeat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid, active }),
+        keepalive: !active,
+      });
+    } catch {
+      // Ignore transient heartbeat errors
+    }
+  }
+
+  function startHeartbeat(uid) {
+    stopHeartbeat();
+    sendHeartbeat(uid, true);
+    heartbeatTimer = setInterval(() => {
+      sendHeartbeat(uid, true);
+    }, 20000);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
+  }
+
   function openCameraStage(session) {
     activeSession = session;
     cameraEnabled = true;
@@ -234,14 +259,12 @@
     speakerEnabled = false;
 
     hudPlayerMeta.textContent = `${session.game_name} · ${session.team} · ${session.uid}`;
-    openDirectLink.href = session.push_url;
     vdoIframe.src = session.push_url;
 
     updateControlButtons();
     registrationShell.classList.add("hidden");
     cameraStage.classList.remove("hidden");
-    cameraOverlay.classList.remove("hidden");
-    showHudBtn.classList.add("hidden");
+    startHeartbeat(session.uid);
 
     try {
       sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -268,6 +291,11 @@
       "Leave your camera session and return to the registration form?"
     );
     if (!confirmed) return;
+
+    stopHeartbeat();
+    if (activeSession?.uid) {
+      await sendHeartbeat(activeSession.uid, false);
+    }
 
     await releaseWakeLock();
     if (document.fullscreenElement) {
@@ -510,25 +538,18 @@
       : "Fullscreen";
   });
 
-  copyPushBtn.addEventListener("click", async () => {
-    if (!activeSession?.push_url) return;
-    const copied = await window.tmrCopyToClipboard(activeSession.push_url);
-    if (copied) {
-      showHudToast("Push link copied");
+  leaveCameraBtn.addEventListener("click", leaveCameraStage);
+
+  window.addEventListener("pagehide", () => {
+    if (!activeSession?.uid) return;
+    const payload = JSON.stringify({ uid: activeSession.uid, active: false });
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(
+        "/api/player/heartbeat",
+        new Blob([payload], { type: "application/json" })
+      );
     }
   });
-
-  hideHudBtn.addEventListener("click", () => {
-    cameraOverlay.classList.add("hidden");
-    showHudBtn.classList.remove("hidden");
-  });
-
-  showHudBtn.addEventListener("click", () => {
-    cameraOverlay.classList.remove("hidden");
-    showHudBtn.classList.add("hidden");
-  });
-
-  leaveCameraBtn.addEventListener("click", leaveCameraStage);
 
   try {
     const saved = sessionStorage.getItem(SESSION_KEY);

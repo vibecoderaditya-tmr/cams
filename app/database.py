@@ -14,6 +14,8 @@ from app.firebase_app import ensure_firebase_app
 from app.models import PlayerRecord, PlayerRegistrationRequest, PlayerUpdateRequest
 from app.vdo import build_push_url, build_stream_id, build_view_url
 
+ACTIVE_LINK_TTL_SECONDS = 45
+
 
 class DuplicateUIDError(Exception):
     """Raised when a Free Fire UID is already registered."""
@@ -38,13 +40,26 @@ class RegistrationStore(Protocol):
         self, uid: str, payload: PlayerUpdateRequest
     ) -> PlayerRecord: ...
 
+    def record_heartbeat(self, uid: str, active: bool) -> bool: ...
+
     def delete_player(self, uid: str) -> None: ...
+
+
+def _is_link_active(raw: dict[str, Any], now: int | None = None) -> bool:
+    if not raw.get("link_active"):
+        return False
+    last_seen = raw.get("last_seen")
+    if last_seen is None:
+        return False
+    current_ts = int(time.time()) if now is None else now
+    return (current_ts - int(last_seen)) <= ACTIVE_LINK_TTL_SECONDS
 
 
 def _to_player_record(
     uid: str,
     raw: dict[str, Any],
     vdo_base_url: str,
+    now: int | None = None,
 ) -> PlayerRecord:
     game_name = str(raw.get("game_name", ""))
     team = str(raw.get("team", ""))
@@ -53,6 +68,7 @@ def _to_player_record(
         raw.get("view_url") or build_view_url(stream_id, vdo_base_url)
     )
     push_url = build_push_url(stream_id, vdo_base_url)
+    last_seen_raw = raw.get("last_seen")
     return PlayerRecord(
         uid=uid,
         game_name=game_name,
@@ -65,6 +81,8 @@ def _to_player_record(
         status=str(raw.get("status", "registered")),
         registered_at=int(raw.get("registered_at", 0)),
         updated_at=int(raw["updated_at"]) if raw.get("updated_at") is not None else None,
+        last_seen=int(last_seen_raw) if last_seen_raw is not None else None,
+        is_link_active=_is_link_active(raw, now),
     )
 
 
@@ -172,8 +190,9 @@ class FirebaseRegistrationStore:
         raw_players = self._players_ref().get()
         if not isinstance(raw_players, dict):
             return []
+        now = int(time.time())
         records = [
-            _to_player_record(str(uid), body, self.settings.vdo_base_url)
+            _to_player_record(str(uid), body, self.settings.vdo_base_url, now)
             for uid, body in raw_players.items()
             if isinstance(body, dict)
         ]
@@ -195,6 +214,14 @@ class FirebaseRegistrationStore:
         record = _to_player_record(uid, captured["record"], self.settings.vdo_base_url)
         self._cam_ref(uid).set(record.view_url)
         return record
+
+    def record_heartbeat(self, uid: str, active: bool) -> bool:
+        ref = self._player_ref(uid)
+        if not isinstance(ref.get(), dict):
+            raise PlayerNotFoundError(f"Player {uid} was not found.")
+        now = int(time.time())
+        ref.update({"link_active": active, "last_seen": now})
+        return active
 
     def delete_player(self, uid: str) -> None:
         ref = self._player_ref(uid)
@@ -242,8 +269,9 @@ class InMemoryRegistrationStore:
 
     def list_players(self) -> list[PlayerRecord]:
         with self._lock:
+            now = int(time.time())
             records = [
-                _to_player_record(uid, deepcopy(body), self.settings.vdo_base_url)
+                _to_player_record(uid, deepcopy(body), self.settings.vdo_base_url, now)
                 for uid, body in self._players.items()
             ]
             records.sort(key=lambda item: item.registered_at)
@@ -260,6 +288,15 @@ class InMemoryRegistrationStore:
             )
             self._cams[uid] = record.view_url
             return record
+
+    def record_heartbeat(self, uid: str, active: bool) -> bool:
+        with self._lock:
+            player = self._players.get(uid)
+            if player is None:
+                raise PlayerNotFoundError(f"Player {uid} was not found.")
+            player["link_active"] = active
+            player["last_seen"] = int(time.time())
+            return active
 
     def delete_player(self, uid: str) -> None:
         with self._lock:

@@ -28,7 +28,30 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
     assert listing.status_code == 200
     listing_data = listing.json()
     assert listing_data["registered_count"] == 1
+    assert listing_data["active_links_count"] == 0
     assert listing_data["players"][0]["uid"] == "555666777"
+    assert listing_data["players"][0]["is_link_active"] is False
+
+    hb_on = admin_client.post(
+        "/api/player/heartbeat", json={"uid": "555666777", "active": True}
+    )
+    assert hb_on.status_code == 200
+    listing_active = admin_client.get("/api/players").json()
+    assert listing_active["active_links_count"] == 1
+    assert listing_active["players"][0]["is_link_active"] is True
+
+    hb_off = admin_client.post(
+        "/api/player/heartbeat", json={"uid": "555666777", "active": False}
+    )
+    assert hb_off.status_code == 200
+    listing_inactive = admin_client.get("/api/players").json()
+    assert listing_inactive["active_links_count"] == 0
+    assert listing_inactive["players"][0]["is_link_active"] is False
+
+    missing_hb = admin_client.post(
+        "/api/player/heartbeat", json={"uid": "999999999", "active": True}
+    )
+    assert missing_hb.status_code == 404
 
     single = admin_client.get("/api/player/555666777")
     assert single.status_code == 200

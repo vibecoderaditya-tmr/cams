@@ -118,6 +118,18 @@ class PlayerUpdateRequest(BaseModel):
         return _clean_optional_text(value, "Contact information", 64)
 
 
+class PlayerHeartbeatRequest(BaseModel):
+    """Heartbeat sent by the embedded camera stage to track active links."""
+
+    uid: str = Field(..., description="Free Fire numeric UID")
+    active: bool = Field(default=True, description="Whether the link is currently active")
+
+    @field_validator("uid")
+    @classmethod
+    def validate_uid(cls, value: str) -> str:
+        return normalize_uid(value)
+
+
 class PlayerRecord(BaseModel):
     """Stored and API-facing player record."""
 
@@ -132,6 +144,8 @@ class PlayerRecord(BaseModel):
     status: str = "registered"
     registered_at: int
     updated_at: int | None = None
+    last_seen: int | None = None
+    is_link_active: bool = False
 
 
 class RegistrationResponse(BaseModel):
@@ -159,4 +173,5 @@ class PlayersListResponse(BaseModel):
     """Admin response containing all registered players."""
 
     registered_count: int
+    active_links_count: int
     players: list[PlayerRecord]

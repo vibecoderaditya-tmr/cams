@@ -21,6 +21,7 @@ from app.database import (
     RegistrationStore,
 )
 from app.models import (
+    PlayerHeartbeatRequest,
     PlayerRecord,
     PlayerRegistrationRequest,
     PlayerSignInRequest,
@@ -202,6 +203,20 @@ def create_app() -> FastAPI:
             registered_at=record.registered_at,
         )
 
+    @application.post("/api/player/heartbeat")
+    def player_heartbeat(
+        payload: PlayerHeartbeatRequest,
+        store: Annotated[RegistrationStore, Depends(get_store)],
+    ) -> dict[str, object]:
+        try:
+            active = store.record_heartbeat(payload.uid, payload.active)
+        except PlayerNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(exc),
+            ) from exc
+        return {"success": True, "uid": payload.uid, "active": active}
+
     @application.get(
         "/api/players",
         response_model=PlayersListResponse,
@@ -211,8 +226,10 @@ def create_app() -> FastAPI:
         store: Annotated[RegistrationStore, Depends(get_store)],
     ) -> PlayersListResponse:
         players = store.list_players()
+        active_count = sum(1 for player in players if player.is_link_active)
         return PlayersListResponse(
             registered_count=len(players),
+            active_links_count=active_count,
             players=players,
         )
 
