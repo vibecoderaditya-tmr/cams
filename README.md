@@ -12,7 +12,7 @@ Web-based team management, player camera registration, and private 2×2 team cam
 - **Team-Code Player Registration & UID Sign-In (`/`)**:
   - Players register with **Free Fire UID**, **In-Game Name**, admin-issued **Team Code**, and optional **Real Name** / **Contact**.
   - Enforces unique UIDs and atomic 4-player team capacity limits using Firebase RTDB transactions.
-  - Returning players sign in by UID without re-registering.
+  - Returning players sign in using **UID + Team Code** (which also lets them join or switch to another team with open slots).
   - Issues an `HttpOnly` signed session cookie (`tmr_player_session`).
 - **Private 2×2 Team Camera Dashboard (`/player-{uid}`)**:
   - Displays a 2×2 camera grid for the authenticated player's own team only (with `EMPTY SLOT` placeholders for unoccupied slots).

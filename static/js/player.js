@@ -4,6 +4,9 @@
   const statusMessage = document.getElementById("statusMessage");
   const playerErrorAlert = document.getElementById("playerErrorAlert");
   const backHomeBox = document.getElementById("backHomeBox");
+  const playerUnlockForm = document.getElementById("playerUnlockForm");
+  const unlockTeamCodeInput = document.getElementById("unlockTeamCode");
+  const unlockBtn = document.getElementById("unlockBtn");
 
   const cameraStage = document.getElementById("cameraStage");
   const teamGrid = document.getElementById("teamGrid");
@@ -33,14 +36,22 @@
   let teamPollTimer = null;
   let isPollingTeam = false;
 
-  function showLoadError(title, message) {
+  function showLoadError(title, message, allowUnlock = false) {
     stopAllTimers();
     cameraStage.classList.add("hidden");
     playerStatusShell.classList.remove("hidden");
     statusTitle.textContent = title;
-    statusMessage.textContent = "Unable to open team camera dashboard.";
-    playerErrorAlert.textContent = message;
-    playerErrorAlert.classList.add("is-visible");
+    statusMessage.textContent = allowUnlock
+      ? "Enter your Team Code to verify your session or join a team."
+      : "Unable to open team camera dashboard.";
+    playerUnlockForm.classList.toggle("hidden", !allowUnlock);
+    if (message) {
+      playerErrorAlert.textContent = message;
+      playerErrorAlert.classList.add("is-visible");
+    } else {
+      playerErrorAlert.textContent = "";
+      playerErrorAlert.classList.remove("is-visible");
+    }
     backHomeBox.classList.remove("hidden");
   }
 
@@ -228,7 +239,8 @@
             "Team Access Updated",
             typeof body.detail === "string"
               ? body.detail
-              : "Your team access is no longer active."
+              : "Your team access is no longer active.",
+            true
           );
         }
         return;
@@ -401,6 +413,55 @@
     }
   });
 
+  unlockTeamCodeInput.addEventListener("input", () => {
+    unlockTeamCodeInput.value = unlockTeamCodeInput.value.toUpperCase();
+  });
+
+  playerUnlockForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!selfUid) return;
+
+    const code = unlockTeamCodeInput.value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) {
+      playerErrorAlert.textContent = "Enter a valid 4–16 character Team Code.";
+      playerErrorAlert.classList.add("is-visible");
+      return;
+    }
+
+    unlockBtn.disabled = true;
+    unlockBtn.textContent = "Verifying...";
+    playerErrorAlert.textContent = "";
+    playerErrorAlert.classList.remove("is-visible");
+
+    try {
+      const signInRes = await fetch("/api/player/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: selfUid, team_code: code }),
+      });
+      const signInBody = await signInRes.json().catch(() => ({}));
+      if (!signInRes.ok) {
+        const detail =
+          typeof signInBody.detail === "string"
+            ? signInBody.detail
+            : `Sign in failed (${signInRes.status}).`;
+        showLoadError(`Sign In – UID ${selfUid}`, detail, true);
+        return;
+      }
+
+      await loadTeamCameras();
+      updateControlButtons();
+      playerStatusShell.classList.add("hidden");
+      cameraStage.classList.remove("hidden");
+      startBackgroundSync();
+    } catch (err) {
+      showLoadError(`Sign In – UID ${selfUid}`, err.message || "Unable to unlock cameras.", true);
+    } finally {
+      unlockBtn.disabled = false;
+      unlockBtn.textContent = "Join Team & Open Cameras";
+    }
+  });
+
   async function initPlayerPage() {
     const match = window.location.pathname.match(/^\/player-([^/]+)\/?$/);
     const uid = match ? decodeURIComponent(match[1]).trim() : "";
@@ -408,50 +469,40 @@
     if (!/^[0-9]{6,15}$/.test(uid)) {
       showLoadError(
         "Invalid Player UID",
-        "Free Fire UID in the page URL must be 6 to 15 numeric digits."
+        "Free Fire UID in the page URL must be 6 to 15 numeric digits.",
+        false
       );
       return;
     }
 
-    let signInResponse;
+    selfUid = uid;
+
     try {
-      signInResponse = await fetch("/api/player/signin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid }),
-      });
+      const res = await fetch("/api/player/team/cameras");
+      const body = await res.json().catch(() => ({}));
+
+      if (res.ok && body.self_uid === uid) {
+        renderCameraGrid(body);
+        updateControlButtons();
+        playerStatusShell.classList.add("hidden");
+        cameraStage.classList.remove("hidden");
+        startBackgroundSync();
+        return;
+      }
+
+      const hint =
+        res.status === 403 && typeof body.detail === "string"
+          ? body.detail
+          : "";
+      showLoadError(`Sign In – UID ${uid}`, hint, true);
     } catch (err) {
       const reason = err?.message ? ` (${err.message})` : "";
       showLoadError(
         "Connection Error",
-        `Unable to reach server${reason}. Please refresh and try again.`
+        `Unable to reach server${reason}. Please refresh and try again.`,
+        true
       );
-      return;
     }
-
-    const signInBody = await signInResponse.json().catch(() => ({}));
-    if (!signInResponse.ok) {
-      const detail =
-        typeof signInBody.detail === "string"
-          ? signInBody.detail
-          : `Could not load player ${uid} (${signInResponse.status}).`;
-      showLoadError("Player Session Unavailable", detail);
-      return;
-    }
-
-    selfUid = signInBody.uid;
-
-    try {
-      await loadTeamCameras();
-    } catch (err) {
-      showLoadError("Team Access Required", err.message);
-      return;
-    }
-
-    updateControlButtons();
-    playerStatusShell.classList.add("hidden");
-    cameraStage.classList.remove("hidden");
-    startBackgroundSync();
   }
 
   initPlayerPage();

@@ -88,6 +88,8 @@ class RegistrationStore(Protocol):
 
     def reassign_player_team(self, uid: str, destination_code: str) -> PlayerRecord: ...
 
+    def sign_in_and_join_team(self, uid: str, team_code: str) -> PlayerRecord: ...
+
     def get_player_team_context(
         self, uid: str
     ) -> tuple[PlayerRecord, TeamSummary, list[PlayerRecord]]: ...
@@ -590,6 +592,20 @@ class FirebaseRegistrationStore:
 
         return self.get_player(uid)
 
+    def sign_in_and_join_team(self, uid: str, team_code: str) -> PlayerRecord:
+        player = self.get_player(uid)
+        if player.team_code == team_code:
+            raw_team = self._team_ref(team_code).get()
+            if not isinstance(raw_team, dict):
+                raise TeamNotFoundError(f"Team code {team_code} does not exist.")
+            members = raw_team.get("members") or {}
+            if members.get(uid):
+                return player
+            # Ensure membership entry exists if player record referenced this team
+            self._add_member_to_team_txn(team_code, uid)
+            return self.get_player(uid)
+        return self.reassign_player_team(uid, team_code)
+
     def get_player_team_context(
         self, uid: str
     ) -> tuple[PlayerRecord, TeamSummary, list[PlayerRecord]]:
@@ -897,6 +913,47 @@ class InMemoryRegistrationStore:
             player["updated_at"] = int(time.time())
             return _to_player_record(
                 uid, deepcopy(player), self.settings.vdo_base_url
+            )
+
+    def sign_in_and_join_team(self, uid: str, team_code: str) -> PlayerRecord:
+        with self._lock:
+            raw_player = self._players.get(uid)
+            if raw_player is None:
+                raise PlayerNotFoundError(f"Player {uid} was not found.")
+            team = self._teams.get(team_code)
+            if team is None:
+                raise TeamNotFoundError(f"Team code {team_code} does not exist.")
+
+            old_code = raw_player.get("team_code")
+            if old_code == team_code:
+                members = dict(team.get("members") or {})
+                if not members.get(uid):
+                    if len(members) >= MAX_TEAM_CAPACITY:
+                        raise TeamFullError(
+                            f"Team {team_code} is full (maximum {MAX_TEAM_CAPACITY} players)."
+                        )
+                    members[uid] = True
+                    team["members"] = members
+                return _to_player_record(
+                    uid, deepcopy(raw_player), self.settings.vdo_base_url
+                )
+
+            dest_members = dict(team.get("members") or {})
+            if len(dest_members) >= MAX_TEAM_CAPACITY:
+                raise TeamFullError(
+                    f"Team {team_code} is full (maximum {MAX_TEAM_CAPACITY} players)."
+                )
+            if old_code and str(old_code) in self._teams:
+                old_members = dict(self._teams[str(old_code)].get("members") or {})
+                old_members.pop(uid, None)
+                self._teams[str(old_code)]["members"] = old_members
+            dest_members[uid] = True
+            team["members"] = dest_members
+            raw_player["team_code"] = team_code
+            raw_player["team"] = str(team.get("team_name", ""))
+            raw_player["updated_at"] = int(time.time())
+            return _to_player_record(
+                uid, deepcopy(raw_player), self.settings.vdo_base_url
             )
 
     def get_player_team_context(

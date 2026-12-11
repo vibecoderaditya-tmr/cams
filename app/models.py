@@ -79,14 +79,20 @@ class PlayerRegistrationRequest(BaseModel):
 
 
 class PlayerSignInRequest(BaseModel):
-    """Payload submitted by an already-registered player to reopen their camera."""
+    """Payload submitted by an already-registered player to sign in or switch teams."""
 
     uid: str = Field(..., description="Free Fire numeric UID")
+    team_code: str = Field(..., description="Administrator-issued Team Code")
 
     @field_validator("uid")
     @classmethod
     def validate_uid(cls, value: str) -> str:
         return normalize_uid(value)
+
+    @field_validator("team_code")
+    @classmethod
+    def validate_team_code(cls, value: str) -> str:
+        return normalize_team_code(value)
 
 
 class PlayerUpdateRequest(BaseModel):

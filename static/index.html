@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=10" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -142,7 +142,7 @@
 
         <form class="hidden" id="signInForm" novalidate>
           <div class="form-grid">
-            <div class="form-field form-field--full">
+            <div class="form-field">
               <label class="form-label" for="signinUid">
                 Free Fire UID <span class="required-star">*</span>
               </label>
@@ -152,11 +152,28 @@
                 name="signin_uid"
                 type="text"
                 inputmode="numeric"
-                placeholder="Enter your registered Free Fire UID"
+                placeholder="e.g. 123456789"
                 autocomplete="off"
                 required
               />
               <span class="field-error" id="signinUidError"></span>
+            </div>
+
+            <div class="form-field">
+              <label class="form-label" for="signinTeamCode">
+                Team Code <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input mono"
+                id="signinTeamCode"
+                name="signin_team_code"
+                type="text"
+                placeholder="e.g. ALPHA001"
+                maxlength="16"
+                autocomplete="off"
+                required
+              />
+              <span class="field-error" id="signinTeamCodeError"></span>
             </div>
 
             <div class="form-field form-field--full">
@@ -187,6 +204,6 @@
     </main>
   </div>
 
-  <script src="/static/js/register.js?v=9"></script>
+  <script src="/static/js/register.js?v=10"></script>
 </body>
 </html>

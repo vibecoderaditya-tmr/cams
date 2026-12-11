@@ -267,6 +267,19 @@ def create_app() -> FastAPI:
                 detail="This player is marked as disqualified and cannot open the camera.",
             )
 
+        try:
+            record = store.sign_in_and_join_team(payload.uid, payload.team_code)
+        except TeamNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=str(exc),
+            ) from exc
+        except TeamFullError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=str(exc),
+            ) from exc
+
         set_player_session_cookie(
             response, record.uid, cfg, is_https=_is_https_request(request)
         )

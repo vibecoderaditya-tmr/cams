@@ -5,6 +5,7 @@
   const signInForm = document.getElementById("signInForm");
   const uidInput = document.getElementById("uid");
   const signinUidInput = document.getElementById("signinUid");
+  const signinTeamCodeInput = document.getElementById("signinTeamCode");
   const gameNameInput = document.getElementById("game_name");
   const teamCodeInput = document.getElementById("team_code");
   const realNameInput = document.getElementById("real_name");
@@ -21,6 +22,7 @@
   const errorEls = {
     uid: document.getElementById("uidError"),
     signin_uid: document.getElementById("signinUidError"),
+    signin_team_code: document.getElementById("signinTeamCodeError"),
     game_name: document.getElementById("gameNameError"),
     team_code: document.getElementById("teamCodeError"),
     real_name: document.getElementById("realNameError"),
@@ -53,8 +55,13 @@
 
     form.classList.toggle("hidden", isSignIn);
     signInForm.classList.toggle("hidden", !isSignIn);
-    if (isSignIn && !signinUidInput.value.trim() && uidInput.value.trim()) {
-      signinUidInput.value = uidInput.value.trim();
+    if (isSignIn) {
+      if (!signinUidInput.value.trim() && uidInput.value.trim()) {
+        signinUidInput.value = uidInput.value.trim();
+      }
+      if (!signinTeamCodeInput.value.trim() && teamCodeInput.value.trim()) {
+        signinTeamCodeInput.value = teamCodeInput.value.trim().toUpperCase();
+      }
     }
   }
 
@@ -163,6 +170,10 @@
     teamCodeInput.value = teamCodeInput.value.toUpperCase();
   });
 
+  signinTeamCodeInput.addEventListener("input", () => {
+    signinTeamCodeInput.value = signinTeamCodeInput.value.toUpperCase();
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     clearAlert();
@@ -221,14 +232,32 @@
     }
   });
 
-  async function performSignIn(uidValue) {
+  async function performSignIn(uidValue, teamCodeValue) {
     clearAlert();
     const cleanedUid = uidValue.trim();
+    const cleanedCode = teamCodeValue.trim().toUpperCase();
+
+    let valid = true;
     if (!/^[0-9]{6,15}$/.test(cleanedUid)) {
       setFieldError(signinUidInput, "signin_uid", "UID must be 6 to 15 numeric digits.");
-      return;
+      valid = false;
+    } else {
+      setFieldError(signinUidInput, "signin_uid", "");
     }
-    setFieldError(signinUidInput, "signin_uid", "");
+
+    if (!/^[A-Z0-9]{4,16}$/.test(cleanedCode)) {
+      setFieldError(
+        signinTeamCodeInput,
+        "signin_team_code",
+        "Enter a valid 4–16 character Team Code."
+      );
+      valid = false;
+    } else {
+      setFieldError(signinTeamCodeInput, "signin_team_code", "");
+    }
+
+    if (!valid) return;
+
     setSignInLoading(true);
 
     let response;
@@ -236,7 +265,7 @@
       response = await fetch("/api/player/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ uid: cleanedUid }),
+        body: JSON.stringify({ uid: cleanedUid, team_code: cleanedCode }),
       });
     } catch (err) {
       const reason = err?.message ? ` (${err.message})` : "";
@@ -275,13 +304,19 @@
 
   signInForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    await performSignIn(signinUidInput.value);
+    await performSignIn(signinUidInput.value, signinTeamCodeInput.value);
   });
 
   duplicateSignInBtn.addEventListener("click", async () => {
     const uid = uidInput.value.trim();
+    const code = teamCodeInput.value.trim().toUpperCase();
     setAuthMode("signin");
     signinUidInput.value = uid;
-    await performSignIn(uid);
+    signinTeamCodeInput.value = code;
+    if (/^[A-Z0-9]{4,16}$/.test(code)) {
+      await performSignIn(uid, code);
+    } else {
+      signinTeamCodeInput.focus();
+    }
   });
 })();

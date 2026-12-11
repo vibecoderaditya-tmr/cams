@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Team Camera Dashboard</title>
-  <link rel="stylesheet" href="/static/css/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=10" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="playerStatusShell">
@@ -25,9 +25,34 @@
         <p class="card__desc" id="statusMessage">
           Verifying your session and loading authorized team feeds...
         </p>
+
+        <form class="hidden" id="playerUnlockForm" style="margin-top:16px;" novalidate>
+          <div class="form-grid">
+            <div class="form-field form-field--full">
+              <label class="form-label" for="unlockTeamCode">
+                Team Code <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input mono"
+                id="unlockTeamCode"
+                type="text"
+                placeholder="Enter your Team Code (e.g. ALPHA001)"
+                maxlength="16"
+                autocomplete="off"
+                required
+              />
+            </div>
+            <div class="form-field form-field--full">
+              <button class="btn btn--primary btn--block" id="unlockBtn" type="submit">
+                Join Team &amp; Open Cameras
+              </button>
+            </div>
+          </div>
+        </form>
+
         <div class="alert alert--error" id="playerErrorAlert" role="alert"></div>
         <div style="margin-top:18px;" class="hidden" id="backHomeBox">
-          <a class="btn btn--primary" href="/">Go to Registration / Sign In</a>
+          <a class="btn btn--secondary" href="/">Go to Registration / Sign In</a>
         </div>
       </section>
     </main>
@@ -65,6 +90,6 @@
     </div>
   </section>
 
-  <script src="/static/js/player.js?v=9"></script>
+  <script src="/static/js/player.js?v=10"></script>
 </body>
 </html>

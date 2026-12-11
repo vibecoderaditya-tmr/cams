@@ -122,3 +122,12 @@ def test_unassigned_player_is_blocked_from_team_camera_dashboard(
     admin_client.cookies.set("tmr_player_session", cookie)
     assert admin_client.get("/api/player/team").status_code == 403
     assert admin_client.get("/api/player/team/cameras").status_code == 403
+
+    # Unassigned player can join a new team via signin with new team_code
+    new_team = admin_client.post("/api/admin/teams", json={"team_name": "NextTeam"}).json()
+    rejoin = admin_client.post(
+        "/api/player/signin",
+        json={"uid": "333000111", "team_code": new_team["team_code"]},
+    )
+    assert rejoin.status_code == 200
+    assert admin_client.get("/api/player/team/cameras").status_code == 200

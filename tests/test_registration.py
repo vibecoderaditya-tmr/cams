@@ -177,11 +177,14 @@ def test_rate_limiter_blocks_excess_attempts(
     assert r3.status_code == 429
 
 
-def test_player_signin_by_uid_and_error_cases(
+def test_player_signin_with_team_code_switch_and_error_cases(
     admin_client: TestClient, test_limiter: SlidingWindowRateLimiter
 ) -> None:
     test_limiter.reset()
-    code = admin_client.post("/api/admin/teams", json={"team_name": "KiraSquad"}).json()[
+    code_a = admin_client.post("/api/admin/teams", json={"team_name": "KiraSquad"}).json()[
+        "team_code"
+    ]
+    code_b = admin_client.post("/api/admin/teams", json={"team_name": "NovaSquad"}).json()[
         "team_code"
     ]
 
@@ -190,28 +193,69 @@ def test_player_signin_by_uid_and_error_cases(
         json={
             "uid": "444555666",
             "game_name": "KIRA",
-            "team_code": code,
+            "team_code": code_a,
             "real_name": "Private Name",
             "contact": "+919999999999",
         },
     )
     assert reg.status_code == 201
 
-    ok = admin_client.post("/api/player/signin", json={"uid": "444555666"})
+    # Sign in with current team code
+    ok = admin_client.post(
+        "/api/player/signin", json={"uid": "444555666", "team_code": code_a.lower()}
+    )
     assert ok.status_code == 200
     data = ok.json()
     assert data["uid"] == "444555666"
-    assert data["team_code"] == code
+    assert data["team_code"] == code_a
     assert data["push_url"] == reg.json()["push_url"]
     assert "real_name" not in data
     assert "contact" not in data
 
-    missing = admin_client.post("/api/player/signin", json={"uid": "999888777"})
+    # Sign in with a different valid team code -> switches team cleanly
+    switched = admin_client.post(
+        "/api/player/signin", json={"uid": "444555666", "team_code": code_b}
+    )
+    assert switched.status_code == 200
+    assert switched.json()["team_code"] == code_b
+    assert admin_client.get(f"/api/admin/teams/{code_a}").json()["member_count"] == 0
+    assert admin_client.get(f"/api/admin/teams/{code_b}").json()["member_count"] == 1
+
+    # Fill Team A to 4/4 -> player in Team B cannot switch into full Team A
+    for idx in range(4):
+        assert (
+            admin_client.post(
+                "/api/register",
+                json={"uid": f"8880001{idx}", "game_name": f"FILL{idx}", "team_code": code_a},
+            ).status_code
+            == 201
+        )
+    full_switch = admin_client.post(
+        "/api/player/signin", json={"uid": "444555666", "team_code": code_a}
+    )
+    assert full_switch.status_code == 409
+    assert admin_client.get("/api/player/444555666").json()["team_code"] == code_b
+
+    bad_team = admin_client.post(
+        "/api/player/signin", json={"uid": "444555666", "team_code": "NOPE999"}
+    )
+    assert bad_team.status_code == 404
+
+    missing = admin_client.post(
+        "/api/player/signin", json={"uid": "999888777", "team_code": code_b}
+    )
     assert missing.status_code == 404
 
-    invalid = admin_client.post("/api/player/signin", json={"uid": "not-a-uid"})
+    missing_code = admin_client.post("/api/player/signin", json={"uid": "444555666"})
+    assert missing_code.status_code == 422
+
+    invalid = admin_client.post(
+        "/api/player/signin", json={"uid": "not-a-uid", "team_code": code_b}
+    )
     assert invalid.status_code == 422
 
     admin_client.put("/api/player/444555666", json={"status": "disqualified"})
-    blocked = admin_client.post("/api/player/signin", json={"uid": "444555666"})
+    blocked = admin_client.post(
+        "/api/player/signin", json={"uid": "444555666", "team_code": code_b}
+    )
     assert blocked.status_code == 403
