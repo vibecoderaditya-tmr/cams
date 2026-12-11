@@ -42,8 +42,14 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
     updated_data = updated.json()
     assert updated_data["game_name"] == "VIPER_PRO"
     assert updated_data["status"] == "checked_in"
-    assert "label=TMR_ELITE%20-%20VIPER_PRO" in updated_data["view_url"]
-    assert "label=TMR_ELITE%20-%20VIPER_PRO" in updated_data["push_url"]
+    assert (
+        updated_data["view_url"]
+        == "https://vdo.ninja/?view=555666777&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio"
+    )
+    assert (
+        updated_data["push_url"]
+        == "https://vdo.ninja/?push=555666777&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&audiodevice=0"
+    )
     assert memory_store.get_cams()["555666777"] == updated_data["view_url"]
 
     deleted = admin_client.delete("/api/player/555666777")

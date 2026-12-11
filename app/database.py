@@ -50,9 +50,9 @@ def _to_player_record(
     team = str(raw.get("team", ""))
     stream_id = str(raw.get("stream_id", uid))
     view_url = str(
-        raw.get("view_url") or build_view_url(stream_id, team, game_name, vdo_base_url)
+        raw.get("view_url") or build_view_url(stream_id, vdo_base_url)
     )
-    push_url = build_push_url(stream_id, team, game_name, vdo_base_url)
+    push_url = build_push_url(stream_id, vdo_base_url)
     return PlayerRecord(
         uid=uid,
         game_name=game_name,
@@ -78,7 +78,7 @@ def _build_new_player_dict(
 
     now = int(time.time())
     stream_id = build_stream_id(payload.uid)
-    view_url = build_view_url(stream_id, payload.team, payload.game_name, vdo_base_url)
+    view_url = build_view_url(stream_id, vdo_base_url)
     return {
         "game_name": payload.game_name,
         "team": payload.team,
@@ -113,12 +113,7 @@ def _apply_player_update(
         updated["status"] = payload.status
 
     stream_id = str(updated.get("stream_id", uid))
-    updated["view_url"] = build_view_url(
-        stream_id,
-        str(updated.get("team", "")),
-        str(updated.get("game_name", "")),
-        vdo_base_url,
-    )
+    updated["view_url"] = build_view_url(stream_id, vdo_base_url)
     updated["updated_at"] = int(time.time())
     return updated
 

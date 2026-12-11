@@ -5,7 +5,7 @@ Web-based player registration and VDO.Ninja camera onboarding system for **TMR E
 ## Features
 
 - **Player Registration (`/`)**: Mobile-friendly TMR Esports registration form (`Free Fire UID`, `In-Game Name`, `Team Name`, optional `Real Name` and `Contact`), duplicate UID protection, and automatic redirection to the player's **VDO.Ninja Push** link (with mic disabled by default via `&audiodevice=0`).
-- **VDO.Ninja Integration**: Uses the player's Free Fire UID directly as the `stream_id`, generates Push (`&audiodevice=0`, `&label=...`) and View (`&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio&label=...`) links.
+- **VDO.Ninja Integration**: Uses the player's Free Fire UID directly as the `stream_id`, generates Push (`&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&audiodevice=0`) and View (`&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio`) links without `&label=`.
 - **Firebase Realtime Database**:
   - Stores player records under `players/{uid}` using atomic per-UID transactions to prevent duplicate registrations.
   - Stores `uid: view_url` pairs under `cams/{uid}`.

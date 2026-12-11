@@ -36,15 +36,16 @@ def test_register_player_generates_vdo_links_and_cams_entry(
 
     push_url = data["push_url"]
     view_url = data["view_url"]
-    assert "push=123456789" in push_url
-    assert "&audiodevice=0" in push_url
-    assert "&autostart" in push_url
-    assert "label=TMR%20-%20ADITYA" in push_url
-
-    assert "view=123456789" in view_url
-    assert "&cleanoutput&transparent&showlabels&cover&videobitrate=600" in view_url
-    assert "&noaudio" in view_url
-    assert "label=TMR%20-%20ADITYA" in view_url
+    assert (
+        push_url
+        == "https://vdo.ninja/?push=123456789&width=320&height=180&framerate=24&webcam&fullscreen&autostart&outboundvideobitrate=300&audiodevice=0"
+    )
+    assert (
+        view_url
+        == "https://vdo.ninja/?view=123456789&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio"
+    )
+    assert "&label=" not in push_url
+    assert "&label=" not in view_url
 
     assert memory_store.get_cams() == {"123456789": view_url}
 
