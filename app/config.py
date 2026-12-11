@@ -22,10 +22,6 @@ class Settings:
 
     def __init__(self) -> None:
         self.app_name: str = os.getenv("APP_NAME", "TMR Esports Registration")
-        self.max_players_per_tournament: int = int(
-            os.getenv("MAX_PLAYERS_PER_TOURNAMENT", "48")
-        )
-        self.default_tournament_id: str = os.getenv("DEFAULT_TOURNAMENT_ID", "TMR2026")
         self.vdo_base_url: str = os.getenv("VDO_BASE_URL", "https://vdo.ninja/")
 
         # Firebase Admin SDK

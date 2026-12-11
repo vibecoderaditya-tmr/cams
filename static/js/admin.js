@@ -17,14 +17,10 @@ const adminIdentity = document.getElementById("adminIdentity");
 const logoutBtn = document.getElementById("logoutBtn");
 const dashboardMain = document.getElementById("dashboardMain");
 
-const statTournament = document.getElementById("statTournament");
 const statRegistered = document.getElementById("statRegistered");
-const statCapacity = document.getElementById("statCapacity");
-const statAvailable = document.getElementById("statAvailable");
+const statCheckedIn = document.getElementById("statCheckedIn");
+const statTeams = document.getElementById("statTeams");
 
-const tournamentSelect = document.getElementById("tournamentSelect");
-const tournamentCustomInput = document.getElementById("tournamentCustomInput");
-const loadTournamentBtn = document.getElementById("loadTournamentBtn");
 const searchInput = document.getElementById("searchInput");
 const refreshBtn = document.getElementById("refreshBtn");
 const exportCsvBtn = document.getElementById("exportCsvBtn");
@@ -45,7 +41,6 @@ const cancelEditBtn = document.getElementById("cancelEditBtn");
 
 let firebaseAuth = null;
 let currentUser = null;
-let currentTournamentId = "TMR2026";
 let currentPlayers = [];
 let editingUid = null;
 
@@ -104,6 +99,16 @@ async function copyText(text, label) {
   }
 }
 
+function updateStats() {
+  const checkedInCount = currentPlayers.filter((p) => p.status === "checked_in").length;
+  const uniqueTeams = new Set(
+    currentPlayers.map((p) => p.team.trim().toLowerCase()).filter(Boolean)
+  );
+  statRegistered.textContent = String(currentPlayers.length);
+  statCheckedIn.textContent = String(checkedInCount);
+  statTeams.textContent = String(uniqueTeams.size);
+}
+
 function renderPlayersTable() {
   const query = searchInput.value.trim().toLowerCase();
   const filtered = currentPlayers.filter((p) => {
@@ -125,7 +130,7 @@ function renderPlayersTable() {
     td.style.color = "var(--text-secondary)";
     td.textContent =
       currentPlayers.length === 0
-        ? `No players registered in ${currentTournamentId} yet.`
+        ? "No players registered yet."
         : "No matching players found.";
     tr.appendChild(td);
     playersTableBody.appendChild(tr);
@@ -206,54 +211,13 @@ function renderPlayersTable() {
   }
 }
 
-async function loadTournamentsDropdown() {
-  try {
-    const data = await apiFetch("/api/tournaments");
-    const list = data.tournaments || [];
-    tournamentSelect.innerHTML = "";
-
-    const ids = new Set(list.map((t) => t.tournament_id));
-    if (!ids.has(currentTournamentId)) {
-      ids.add(currentTournamentId);
-    }
-
-    for (const tid of Array.from(ids).sort()) {
-      const match = list.find((t) => t.tournament_id === tid);
-      const opt = document.createElement("option");
-      opt.value = tid;
-      opt.textContent = match ? `${tid} (${match.registered_count})` : tid;
-      if (tid === currentTournamentId) {
-        opt.selected = true;
-      }
-      tournamentSelect.appendChild(opt);
-    }
-  } catch (err) {
-    showBanner(dashboardAlert, err.message);
-  }
-}
-
-async function loadTournamentPlayers(tournamentId) {
-  const tid = tournamentId.trim().toUpperCase();
-  if (!/^[A-Z0-9_-]{3,32}$/.test(tid)) {
-    showBanner(
-      dashboardAlert,
-      "Tournament ID must be 3–32 characters (letters, numbers, '-' or '_')."
-    );
-    return;
-  }
-
-  currentTournamentId = tid;
+async function loadPlayers() {
   hideBanner(dashboardAlert);
-
   try {
-    const data = await apiFetch(`/api/players/${encodeURIComponent(tid)}`);
+    const data = await apiFetch("/api/players");
     currentPlayers = data.players || [];
-    statTournament.textContent = data.tournament_id;
-    statRegistered.textContent = String(data.registered_count);
-    statCapacity.textContent = String(data.max_players);
-    statAvailable.textContent = String(data.slots_available);
+    updateStats();
     renderPlayersTable();
-    await loadTournamentsDropdown();
   } catch (err) {
     showBanner(dashboardAlert, err.message);
   }
@@ -261,7 +225,7 @@ async function loadTournamentPlayers(tournamentId) {
 
 function openEditModal(player) {
   editingUid = player.uid;
-  editModalUid.textContent = `UID: ${player.uid} · ${player.tournament_id}`;
+  editModalUid.textContent = `UID: ${player.uid}`;
   editGameName.value = player.game_name;
   editTeam.value = player.team;
   editRealName.value = player.real_name || "";
@@ -277,17 +241,16 @@ function closeEditModal() {
 
 async function handleDeletePlayer(player) {
   const confirmed = window.confirm(
-    `Delete ${player.game_name} (UID ${player.uid}) from ${currentTournamentId}?`
+    `Delete ${player.game_name} (UID ${player.uid})?`
   );
   if (!confirmed) return;
 
   try {
-    await apiFetch(
-      `/api/player/${encodeURIComponent(currentTournamentId)}/${encodeURIComponent(player.uid)}`,
-      { method: "DELETE" }
-    );
+    await apiFetch(`/api/player/${encodeURIComponent(player.uid)}`, {
+      method: "DELETE",
+    });
     showBanner(dashboardSuccess, `Removed ${player.game_name} (${player.uid}).`);
-    await loadTournamentPlayers(currentTournamentId);
+    await loadPlayers();
   } catch (err) {
     showBanner(dashboardAlert, err.message);
   }
@@ -300,7 +263,6 @@ function exportCsv() {
   }
 
   const headers = [
-    "Tournament ID",
     "UID",
     "Game Name",
     "Team",
@@ -315,7 +277,6 @@ function exportCsv() {
 
   const rows = currentPlayers.map((p) =>
     [
-      p.tournament_id,
       p.uid,
       p.game_name,
       p.team,
@@ -336,7 +297,7 @@ function exportCsv() {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `${currentTournamentId}_players.csv`;
+  link.download = "tmr_players.csv";
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
@@ -348,9 +309,6 @@ async function initAdmin() {
   try {
     const res = await fetch("/api/config");
     cfg = await res.json();
-    if (cfg.default_tournament_id) {
-      currentTournamentId = cfg.default_tournament_id.toUpperCase();
-    }
   } catch {
     showBanner(loginAlert, "Failed to load application configuration.");
     return;
@@ -376,7 +334,7 @@ async function initAdmin() {
       logoutBtn.classList.remove("hidden");
       adminIdentity.classList.remove("hidden");
       adminIdentity.textContent = user.email || user.uid;
-      await loadTournamentPlayers(currentTournamentId);
+      await loadPlayers();
     } else {
       dashboardMain.classList.add("hidden");
       logoutBtn.classList.add("hidden");
@@ -413,22 +371,7 @@ logoutBtn.addEventListener("click", async () => {
   }
 });
 
-tournamentSelect.addEventListener("change", () => {
-  loadTournamentPlayers(tournamentSelect.value);
-});
-
-loadTournamentBtn.addEventListener("click", () => {
-  const customTid = tournamentCustomInput.value.trim();
-  if (customTid) {
-    loadTournamentPlayers(customTid);
-    tournamentCustomInput.value = "";
-  }
-});
-
-refreshBtn.addEventListener("click", () => {
-  loadTournamentPlayers(currentTournamentId);
-});
-
+refreshBtn.addEventListener("click", loadPlayers);
 searchInput.addEventListener("input", renderPlayersTable);
 exportCsvBtn.addEventListener("click", exportCsv);
 cancelEditBtn.addEventListener("click", closeEditModal);
@@ -444,22 +387,19 @@ editPlayerForm.addEventListener("submit", async (event) => {
   if (!editingUid) return;
 
   try {
-    await apiFetch(
-      `/api/player/${encodeURIComponent(currentTournamentId)}/${encodeURIComponent(editingUid)}`,
-      {
-        method: "PUT",
-        body: JSON.stringify({
-          game_name: editGameName.value.trim(),
-          team: editTeam.value.trim(),
-          real_name: editRealName.value.trim(),
-          contact: editContact.value.trim(),
-          status: editStatus.value,
-        }),
-      }
-    );
+    await apiFetch(`/api/player/${encodeURIComponent(editingUid)}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        game_name: editGameName.value.trim(),
+        team: editTeam.value.trim(),
+        real_name: editRealName.value.trim(),
+        contact: editContact.value.trim(),
+        status: editStatus.value,
+      }),
+    });
     closeEditModal();
     showBanner(dashboardSuccess, `Updated player ${editingUid}.`);
-    await loadTournamentPlayers(currentTournamentId);
+    await loadPlayers();
   } catch (err) {
     showBanner(dashboardAlert, err.message);
   }

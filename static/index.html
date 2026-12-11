@@ -23,17 +23,17 @@
       <section class="card" id="registrationCard">
         <div class="card__header">
           <div>
-            <h2 class="card__title">Tournament Player Registration</h2>
+            <h2 class="card__title">Player Camera Registration</h2>
             <p class="card__desc">
-              Register your Free Fire UID to launch your tournament VDO.Ninja camera link.
+              Register your Free Fire UID to launch your VDO.Ninja camera link.
             </p>
           </div>
-          <span class="slot-pill slot-pill--neutral" id="slotBadge">Checking slots...</span>
+          <span class="slot-pill" id="countBadge">0 Registered</span>
         </div>
 
         <form id="registrationForm" novalidate>
           <div class="form-grid">
-            <div class="form-field">
+            <div class="form-field form-field--full">
               <label class="form-label" for="uid">
                 Free Fire UID <span class="required-star">*</span>
               </label>
@@ -48,22 +48,6 @@
                 required
               />
               <span class="field-error" id="uidError"></span>
-            </div>
-
-            <div class="form-field">
-              <label class="form-label" for="tournament_id">
-                Tournament ID <span class="required-star">*</span>
-              </label>
-              <input
-                class="form-input mono"
-                id="tournament_id"
-                name="tournament_id"
-                type="text"
-                placeholder="e.g. TMR2026"
-                autocomplete="off"
-                required
-              />
-              <span class="field-error" id="tournamentError"></span>
             </div>
 
             <div class="form-field">
@@ -157,11 +141,11 @@
       <section class="card">
         <h3 class="card__title">Player Camera Instructions</h3>
         <ul class="instructions">
-          <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits) and assigned <strong>Tournament ID</strong>.</li>
-          <li>Each UID can only be registered once per tournament (maximum 48 players per tournament).</li>
+          <li>Enter your exact numeric <strong>Free Fire UID</strong> (6–15 digits), in-game name, and team name.</li>
+          <li>Each Free Fire UID can only be registered once.</li>
           <li>After submitting, you will be redirected automatically to <strong>VDO.Ninja</strong>.</li>
           <li>Allow <strong>Camera access</strong> when prompted. Your microphone is disabled automatically by default.</li>
-          <li>Keep the camera tab open and active during your tournament match.</li>
+          <li>Keep the camera tab open and active during your match.</li>
         </ul>
       </section>
     </main>

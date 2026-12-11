@@ -19,16 +19,14 @@ from app.database import (
     InMemoryRegistrationStore,
     PlayerNotFoundError,
     RegistrationStore,
-    TournamentFullError,
 )
 from app.models import (
     PlayerRecord,
     PlayerRegistrationRequest,
+    PlayersListResponse,
     PlayerUpdateRequest,
+    RegistrationCountResponse,
     RegistrationResponse,
-    TournamentPlayersResponse,
-    TournamentStatusResponse,
-    normalize_tournament_id,
     normalize_uid,
 )
 from app.rate_limit import SlidingWindowRateLimiter, extract_client_ip
@@ -60,15 +58,6 @@ def get_store() -> RegistrationStore:
 
 def get_rate_limiter() -> SlidingWindowRateLimiter:
     return _cached_rate_limiter()
-
-
-def _parse_tournament_id(tournament_id: str) -> str:
-    try:
-        return normalize_tournament_id(tournament_id)
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
-        ) from exc
 
 
 def _parse_uid(uid: str) -> str:
@@ -121,30 +110,17 @@ def create_app() -> FastAPI:
     ) -> dict[str, object]:
         return {
             "app_name": cfg.app_name,
-            "default_tournament_id": cfg.default_tournament_id,
-            "max_players": cfg.max_players_per_tournament,
             "firebase": cfg.public_firebase_web_config(),
         }
 
     @application.get(
-        "/api/tournaments/{tournament_id}/status",
-        response_model=TournamentStatusResponse,
+        "/api/players/count",
+        response_model=RegistrationCountResponse,
     )
-    def tournament_status(
-        tournament_id: str,
+    def public_player_count(
         store: Annotated[RegistrationStore, Depends(get_store)],
-        cfg: Annotated[Settings, Depends(get_settings)],
-    ) -> TournamentStatusResponse:
-        normalized_tid = _parse_tournament_id(tournament_id)
-        count = store.get_tournament_count(normalized_tid)
-        available = max(0, cfg.max_players_per_tournament - count)
-        return TournamentStatusResponse(
-            tournament_id=normalized_tid,
-            registered_count=count,
-            max_players=cfg.max_players_per_tournament,
-            slots_available=available,
-            is_full=available == 0,
-        )
+    ) -> RegistrationCountResponse:
+        return RegistrationCountResponse(registered_count=store.get_player_count())
 
     @application.post(
         "/api/register",
@@ -160,13 +136,8 @@ def create_app() -> FastAPI:
         limiter.check(extract_client_ip(request))
 
         try:
-            record, slots_remaining = store.register_player(payload)
+            record = store.register_player(payload)
         except DuplicateUIDError as exc:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail=str(exc),
-            ) from exc
-        except TournamentFullError as exc:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
                 detail=str(exc),
@@ -176,7 +147,6 @@ def create_app() -> FastAPI:
             success=True,
             message="Registration successful! Redirecting to your VDO.Ninja camera link.",
             uid=record.uid,
-            tournament_id=record.tournament_id,
             game_name=record.game_name,
             team=record.team,
             stream_id=record.stream_id,
@@ -184,94 +154,73 @@ def create_app() -> FastAPI:
             view_url=record.view_url,
             status=record.status,
             registered_at=record.registered_at,
-            slots_remaining=slots_remaining,
         )
 
-    @application.get("/api/tournaments")
-    def list_tournaments(
-        _admin: Annotated[AdminUser, Depends(require_admin)],
-        store: Annotated[RegistrationStore, Depends(get_store)],
-    ) -> dict[str, object]:
-        return {"tournaments": store.list_tournaments()}
-
     @application.get(
-        "/api/players/{tournament_id}",
-        response_model=TournamentPlayersResponse,
+        "/api/players",
+        response_model=PlayersListResponse,
     )
-    def get_tournament_players(
-        tournament_id: str,
+    def list_all_players(
         _admin: Annotated[AdminUser, Depends(require_admin)],
         store: Annotated[RegistrationStore, Depends(get_store)],
-        cfg: Annotated[Settings, Depends(get_settings)],
-    ) -> TournamentPlayersResponse:
-        normalized_tid = _parse_tournament_id(tournament_id)
-        players = store.list_players(normalized_tid)
-        count = len(players)
-        return TournamentPlayersResponse(
-            tournament_id=normalized_tid,
-            registered_count=count,
-            max_players=cfg.max_players_per_tournament,
-            slots_available=max(0, cfg.max_players_per_tournament - count),
+    ) -> PlayersListResponse:
+        players = store.list_players()
+        return PlayersListResponse(
+            registered_count=len(players),
             players=players,
         )
 
     @application.get(
-        "/api/player/{tournament_id}/{uid}",
+        "/api/player/{uid}",
         response_model=PlayerRecord,
     )
     def get_player(
-        tournament_id: str,
         uid: str,
         _admin: Annotated[AdminUser, Depends(require_admin)],
         store: Annotated[RegistrationStore, Depends(get_store)],
     ) -> PlayerRecord:
-        normalized_tid = _parse_tournament_id(tournament_id)
         normalized_uid = _parse_uid(uid)
         try:
-            return store.get_player(normalized_tid, normalized_uid)
+            return store.get_player(normalized_uid)
         except PlayerNotFoundError as exc:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
             ) from exc
 
     @application.put(
-        "/api/player/{tournament_id}/{uid}",
+        "/api/player/{uid}",
         response_model=PlayerRecord,
     )
     def update_player(
-        tournament_id: str,
         uid: str,
         payload: PlayerUpdateRequest,
         _admin: Annotated[AdminUser, Depends(require_admin)],
         store: Annotated[RegistrationStore, Depends(get_store)],
     ) -> PlayerRecord:
-        normalized_tid = _parse_tournament_id(tournament_id)
         normalized_uid = _parse_uid(uid)
         try:
-            return store.update_player(normalized_tid, normalized_uid, payload)
+            return store.update_player(normalized_uid, payload)
         except PlayerNotFoundError as exc:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
             ) from exc
 
-    @application.delete("/api/player/{tournament_id}/{uid}")
+    @application.delete("/api/player/{uid}")
     def delete_player(
-        tournament_id: str,
         uid: str,
         _admin: Annotated[AdminUser, Depends(require_admin)],
         store: Annotated[RegistrationStore, Depends(get_store)],
     ) -> dict[str, object]:
-        normalized_tid = _parse_tournament_id(tournament_id)
         normalized_uid = _parse_uid(uid)
         try:
-            store.delete_player(normalized_tid, normalized_uid)
+            store.delete_player(normalized_uid)
         except PlayerNotFoundError as exc:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)
             ) from exc
         return {
             "success": True,
-            "message": f"Player {normalized_uid} removed from {normalized_tid}.",
+            "message": f"Player {normalized_uid} removed.",
         }
 
     return application

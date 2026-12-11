@@ -18,8 +18,7 @@ from app.rate_limit import SlidingWindowRateLimiter
 def test_settings() -> Settings:
     settings = Settings()
     settings.use_in_memory_db = True
-    settings.max_players_per_tournament = 48
-    settings.rate_limit_requests = 100
+    settings.rate_limit_requests = 200
     settings.rate_limit_window_seconds = 60
     return settings
 
@@ -31,7 +30,7 @@ def memory_store(test_settings: Settings) -> InMemoryRegistrationStore:
 
 @pytest.fixture()
 def test_limiter() -> SlidingWindowRateLimiter:
-    return SlidingWindowRateLimiter(max_requests=100, window_seconds=60)
+    return SlidingWindowRateLimiter(max_requests=200, window_seconds=60)
 
 
 @pytest.fixture()

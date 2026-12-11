@@ -4,14 +4,10 @@ from fastapi.testclient import TestClient
 
 
 def test_admin_endpoints_require_auth(client: TestClient) -> None:
-    assert client.get("/api/tournaments").status_code == 401
-    assert client.get("/api/players/TMR2026").status_code == 401
-    assert client.get("/api/player/TMR2026/123456789").status_code == 401
-    assert (
-        client.put("/api/player/TMR2026/123456789", json={"team": "NEW"}).status_code
-        == 401
-    )
-    assert client.delete("/api/player/TMR2026/123456789").status_code == 401
+    assert client.get("/api/players").status_code == 401
+    assert client.get("/api/player/123456789").status_code == 401
+    assert client.put("/api/player/123456789", json={"team": "NEW"}).status_code == 401
+    assert client.delete("/api/player/123456789").status_code == 401
 
 
 def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
@@ -21,7 +17,6 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
             "uid": "555666777",
             "game_name": "VIPER",
             "team": "TMR",
-            "tournament_id": "TMR2026",
             "real_name": "Rohan",
             "contact": "+9100000000",
         },
@@ -29,25 +24,18 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
     assert reg.status_code == 201
     assert memory_store.get_cams()["555666777"] == reg.json()["view_url"]
 
-    tournaments = admin_client.get("/api/tournaments")
-    assert tournaments.status_code == 200
-    assert tournaments.json()["tournaments"] == [
-        {"tournament_id": "TMR2026", "registered_count": 1, "max_players": 48}
-    ]
-
-    listing = admin_client.get("/api/players/TMR2026")
+    listing = admin_client.get("/api/players")
     assert listing.status_code == 200
     listing_data = listing.json()
     assert listing_data["registered_count"] == 1
-    assert listing_data["slots_available"] == 47
     assert listing_data["players"][0]["uid"] == "555666777"
 
-    single = admin_client.get("/api/player/TMR2026/555666777")
+    single = admin_client.get("/api/player/555666777")
     assert single.status_code == 200
     assert single.json()["real_name"] == "Rohan"
 
     updated = admin_client.put(
-        "/api/player/TMR2026/555666777",
+        "/api/player/555666777",
         json={"game_name": "VIPER_PRO", "team": "TMR_ELITE", "status": "checked_in"},
     )
     assert updated.status_code == 200
@@ -58,11 +46,11 @@ def test_admin_crud_workflow(admin_client: TestClient, memory_store) -> None:
     assert "label=TMR_ELITE%20-%20VIPER_PRO" in updated_data["push_url"]
     assert memory_store.get_cams()["555666777"] == updated_data["view_url"]
 
-    deleted = admin_client.delete("/api/player/TMR2026/555666777")
+    deleted = admin_client.delete("/api/player/555666777")
     assert deleted.status_code == 200
     assert "555666777" not in memory_store.get_cams()
 
-    missing = admin_client.get("/api/player/TMR2026/555666777")
+    missing = admin_client.get("/api/player/555666777")
     assert missing.status_code == 404
 
 
@@ -96,4 +84,3 @@ def test_firebase_auth_allowlist_and_invalid_token(monkeypatch) -> None:
     admin = auth_module.verify_firebase_token("boss-token", settings)
     assert admin.uid == "u2"
     assert admin.email == "boss@tmresports.com"
-

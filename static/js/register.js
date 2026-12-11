@@ -1,7 +1,6 @@
 (() => {
   const form = document.getElementById("registrationForm");
   const uidInput = document.getElementById("uid");
-  const tournamentInput = document.getElementById("tournament_id");
   const gameNameInput = document.getElementById("game_name");
   const teamInput = document.getElementById("team");
   const realNameInput = document.getElementById("real_name");
@@ -10,7 +9,7 @@
   const submitBtn = document.getElementById("submitBtn");
   const submitBtnText = document.getElementById("submitBtnText");
   const formAlert = document.getElementById("formAlert");
-  const slotBadge = document.getElementById("slotBadge");
+  const countBadge = document.getElementById("countBadge");
 
   const redirectPanel = document.getElementById("redirectPanel");
   const successBanner = document.getElementById("successBanner");
@@ -20,16 +19,13 @@
 
   const errorEls = {
     uid: document.getElementById("uidError"),
-    tournament_id: document.getElementById("tournamentError"),
     game_name: document.getElementById("gameNameError"),
     team: document.getElementById("teamError"),
     real_name: document.getElementById("realNameError"),
     contact: document.getElementById("contactError"),
   };
 
-  let slotTimer = null;
   let lastPushUrl = "";
-  let isTournamentFull = false;
 
   function showAlert(message) {
     formAlert.textContent = message;
@@ -61,18 +57,6 @@
       valid = false;
     } else {
       setFieldError(uidInput, "uid", "");
-    }
-
-    const tid = tournamentInput.value.trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{3,32}$/.test(tid)) {
-      setFieldError(
-        tournamentInput,
-        "tournament_id",
-        "Use 3–32 letters, numbers, '-' or '_'."
-      );
-      valid = false;
-    } else {
-      setFieldError(tournamentInput, "tournament_id", "");
     }
 
     const gameName = gameNameInput.value.trim();
@@ -109,7 +93,7 @@
   }
 
   function setLoading(loading) {
-    submitBtn.disabled = loading || isTournamentFull;
+    submitBtn.disabled = loading;
     if (loading) {
       submitBtnText.innerHTML = "";
       const spinner = document.createElement("span");
@@ -122,77 +106,23 @@
       submitBtnText.appendChild(spinner);
       submitBtnText.appendChild(label);
     } else {
-      submitBtnText.textContent = isTournamentFull
-        ? "Tournament Full (48/48)"
-        : "Register & Open Camera";
+      submitBtnText.textContent = "Register & Open Camera";
     }
   }
 
-  async function refreshSlotStatus(rawTournamentId) {
-    const tid = rawTournamentId.trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{3,32}$/.test(tid)) {
-      slotBadge.className = "slot-pill slot-pill--neutral";
-      slotBadge.textContent = "Enter Tournament ID";
-      isTournamentFull = false;
-      setLoading(false);
-      return;
-    }
-
+  async function refreshPlayerCount() {
     try {
-      const res = await fetch(`/api/tournaments/${encodeURIComponent(tid)}/status`);
-      if (!res.ok) throw new Error("Unable to fetch slot status");
+      const res = await fetch("/api/players/count");
+      if (!res.ok) throw new Error("Unable to fetch count");
       const data = await res.json();
-      isTournamentFull = Boolean(data.is_full);
-      if (isTournamentFull) {
-        slotBadge.className = "slot-pill slot-pill--full";
-        slotBadge.textContent = `FULL (${data.registered_count}/${data.max_players})`;
-      } else {
-        slotBadge.className = "slot-pill";
-        slotBadge.textContent = `${data.slots_available} / ${data.max_players} Slots Available`;
-      }
-      setLoading(false);
+      const count = Number(data.registered_count || 0);
+      countBadge.className = "slot-pill";
+      countBadge.textContent = `${count} Registered`;
     } catch {
-      slotBadge.className = "slot-pill slot-pill--neutral";
-      slotBadge.textContent = "Slots status unavailable";
+      countBadge.className = "slot-pill slot-pill--neutral";
+      countBadge.textContent = "Live Registration";
     }
   }
-
-  function scheduleSlotCheck() {
-    clearTimeout(slotTimer);
-    slotTimer = setTimeout(() => {
-      refreshSlotStatus(tournamentInput.value);
-    }, 300);
-  }
-
-  async function initPage() {
-    const params = new URLSearchParams(window.location.search);
-    const urlTournament = params.get("tournament");
-
-    try {
-      const res = await fetch("/api/config");
-      if (res.ok) {
-        const cfg = await res.json();
-        tournamentInput.value = (
-          urlTournament ||
-          cfg.default_tournament_id ||
-          "TMR2026"
-        )
-          .trim()
-          .toUpperCase();
-      } else {
-        tournamentInput.value = (urlTournament || "TMR2026").trim().toUpperCase();
-      }
-    } catch {
-      tournamentInput.value = (urlTournament || "TMR2026").trim().toUpperCase();
-    }
-
-    refreshSlotStatus(tournamentInput.value);
-  }
-
-  tournamentInput.addEventListener("input", () => {
-    tournamentInput.value = tournamentInput.value.toUpperCase();
-    scheduleSlotCheck();
-  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -206,7 +136,6 @@
 
     const payload = {
       uid: uidInput.value.trim(),
-      tournament_id: tournamentInput.value.trim().toUpperCase(),
       game_name: gameNameInput.value.trim(),
       team: teamInput.value.trim(),
       real_name: realNameInput.value.trim(),
@@ -230,7 +159,7 @@
               ? body.detail[0].msg
               : "Registration failed. Please check your details and try again.";
         showAlert(detail);
-        await refreshSlotStatus(payload.tournament_id);
+        await refreshPlayerCount();
         return;
       }
 
@@ -271,5 +200,5 @@
     }
   });
 
-  initPage();
+  refreshPlayerCount();
 })();

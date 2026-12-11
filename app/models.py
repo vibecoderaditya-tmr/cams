@@ -6,7 +6,6 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 UID_PATTERN = re.compile(r"^[0-9]{6,15}$")
-TOURNAMENT_ID_PATTERN = re.compile(r"^[A-Z0-9_-]{3,32}$")
 CONTROL_CHARS_PATTERN = re.compile(r"[\x00-\x1f\x7f]")
 
 
@@ -35,22 +34,12 @@ def normalize_uid(uid: str) -> str:
     return cleaned
 
 
-def normalize_tournament_id(tournament_id: str) -> str:
-    cleaned = tournament_id.strip().upper()
-    if not TOURNAMENT_ID_PATTERN.fullmatch(cleaned):
-        raise ValueError(
-            "Tournament ID must be 3 to 32 characters (letters, numbers, '-' or '_')."
-        )
-    return cleaned
-
-
 class PlayerRegistrationRequest(BaseModel):
     """Payload submitted by a player on the registration page."""
 
     uid: str = Field(..., description="Free Fire numeric UID")
     game_name: str = Field(..., description="In-game display name")
     team: str = Field(..., description="Team name")
-    tournament_id: str = Field(..., description="Tournament identifier")
     real_name: str = Field(default="", description="Optional real name")
     contact: str = Field(default="", description="Optional contact details")
 
@@ -68,11 +57,6 @@ class PlayerRegistrationRequest(BaseModel):
     @classmethod
     def validate_team(cls, value: str) -> str:
         return _clean_text(value, "Team name", 2, 32)
-
-    @field_validator("tournament_id")
-    @classmethod
-    def validate_tournament_id(cls, value: str) -> str:
-        return normalize_tournament_id(value)
 
     @field_validator("real_name")
     @classmethod
@@ -127,7 +111,6 @@ class PlayerRecord(BaseModel):
     """Stored and API-facing player record."""
 
     uid: str
-    tournament_id: str
     game_name: str
     team: str
     real_name: str = ""
@@ -146,7 +129,6 @@ class RegistrationResponse(BaseModel):
     success: bool = True
     message: str
     uid: str
-    tournament_id: str
     game_name: str
     team: str
     stream_id: str
@@ -154,24 +136,16 @@ class RegistrationResponse(BaseModel):
     view_url: str
     status: str
     registered_at: int
-    slots_remaining: int
 
 
-class TournamentStatusResponse(BaseModel):
-    """Public non-PII slot availability summary for a tournament."""
+class RegistrationCountResponse(BaseModel):
+    """Public non-PII registered player count."""
 
-    tournament_id: str
     registered_count: int
-    max_players: int
-    slots_available: int
-    is_full: bool
 
 
-class TournamentPlayersResponse(BaseModel):
-    """Admin response containing all players in a tournament."""
+class PlayersListResponse(BaseModel):
+    """Admin response containing all registered players."""
 
-    tournament_id: str
     registered_count: int
-    max_players: int
-    slots_available: int
     players: list[PlayerRecord]

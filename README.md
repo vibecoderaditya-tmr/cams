@@ -1,13 +1,16 @@
 # TMR Esports – Player Registration System
 
-Web-based player registration and VDO.Ninja camera onboarding system for **TMR Esports** tournaments (up to **48 players per tournament**).
+Web-based player registration and VDO.Ninja camera onboarding system for **TMR Esports** (tournament-independent, unlimited player registrations).
 
 ## Features
 
-- **Player Registration (`/`)**: Mobile-friendly TMR Esports registration form (`Free Fire UID`, `In-Game Name`, `Team Name`, `Tournament ID`, optional `Real Name` and `Contact`), live slot availability counter, duplicate UID protection, and automatic redirection to the player's **VDO.Ninja Push** link (with mic disabled by default via `&audiodevice=0`).
+- **Player Registration (`/`)**: Mobile-friendly TMR Esports registration form (`Free Fire UID`, `In-Game Name`, `Team Name`, optional `Real Name` and `Contact`), duplicate UID protection, and automatic redirection to the player's **VDO.Ninja Push** link (with mic disabled by default via `&audiodevice=0`).
 - **VDO.Ninja Integration**: Uses the player's Free Fire UID directly as the `stream_id`, generates Push (`&audiodevice=0`, `&label=...`) and View (`&cleanoutput&transparent&showlabels&cover&videobitrate=600&noaudio&label=...`) links.
-- **Firebase Realtime Database**: Atomic transactions enforce duplicate UID rejection and the 48-player capacity limit while keeping database rules locked (`firebase.database.rules.json`).
-- **Admin Dashboard (`/admin`)**: Secured with **Firebase Authentication**, supports multi-tournament filtering, search by UID/IGN/Team, Copy Push/View links, Edit/Delete player records, and CSV export.
+- **Firebase Realtime Database**:
+  - Stores player records under `players/{uid}` using atomic per-UID transactions to prevent duplicate registrations.
+  - Stores `uid: view_url` pairs under `cams/{uid}`.
+  - Keeps database rules locked (`firebase.database.rules.json`).
+- **Admin Dashboard (`/admin`)**: Secured with **Firebase Authentication**, supports search by UID/IGN/Team, Copy Push/View links, Edit/Delete player records, and CSV export.
 - **Deployment Ready**: Configured for both **Vercel** (`vercel.json` + `api/index.py`) and **Coolify** (`Dockerfile`).
 
 ---
@@ -30,7 +33,7 @@ Web-based player registration and VDO.Ninja camera onboarding system for **TMR E
    uvicorn app.main:app --reload
    ```
 4. Open:
-   - Registration page: `http://127.0.0.1:8000/` (or `/?tournament=TMR2026`)
+   - Registration page: `http://127.0.0.1:8000/`
    - Admin dashboard: `http://127.0.0.1:8000/admin`
 
 ## Firebase Setup
