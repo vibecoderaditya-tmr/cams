@@ -139,6 +139,43 @@ a {
   font-size: 0.9rem;
 }
 
+/* Segmented Mode Tabs */
+.mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 5px;
+  margin-bottom: 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-subtle);
+}
+
+.mode-tab {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.is-active {
+  background: linear-gradient(135deg, var(--brand-primary), #ff5c39);
+  color: #fff;
+}
+
+.duplicate-shortcut {
+  margin-top: 10px;
+}
+
 /* Slot Badge */
 .slot-pill {
   display: inline-flex;

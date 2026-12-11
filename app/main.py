@@ -23,6 +23,7 @@ from app.database import (
 from app.models import (
     PlayerRecord,
     PlayerRegistrationRequest,
+    PlayerSignInRequest,
     PlayersListResponse,
     PlayerUpdateRequest,
     RegistrationCountResponse,
@@ -93,12 +94,18 @@ def create_app() -> FastAPI:
 
     @application.get("/", include_in_schema=False)
     def serve_registration_page() -> FileResponse:
-        return FileResponse(STATIC_DIR / "index.html")
+        return FileResponse(
+            STATIC_DIR / "index.html",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+        )
 
     @application.get("/admin", include_in_schema=False)
     @application.get("/admin/", include_in_schema=False)
     def serve_admin_page() -> FileResponse:
-        return FileResponse(STATIC_DIR / "admin.html")
+        return FileResponse(
+            STATIC_DIR / "admin.html",
+            headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+        )
 
     @application.get("/api/health")
     def health_check() -> dict[str, str]:
@@ -145,7 +152,46 @@ def create_app() -> FastAPI:
 
         return RegistrationResponse(
             success=True,
-            message="Registration successful! Redirecting to your VDO.Ninja camera link.",
+            message="Registration successful! Opening your VDO.Ninja camera.",
+            uid=record.uid,
+            game_name=record.game_name,
+            team=record.team,
+            stream_id=record.stream_id,
+            push_url=record.push_url,
+            view_url=record.view_url,
+            status=record.status,
+            registered_at=record.registered_at,
+        )
+
+    @application.post(
+        "/api/player/signin",
+        response_model=RegistrationResponse,
+    )
+    def sign_in_player(
+        payload: PlayerSignInRequest,
+        request: Request,
+        store: Annotated[RegistrationStore, Depends(get_store)],
+        limiter: Annotated[SlidingWindowRateLimiter, Depends(get_rate_limiter)],
+    ) -> RegistrationResponse:
+        limiter.check(extract_client_ip(request))
+
+        try:
+            record = store.get_player(payload.uid)
+        except PlayerNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"No registration found for UID {payload.uid}. Please register first.",
+            ) from exc
+
+        if record.status == "disqualified":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This player is marked as disqualified and cannot open the camera.",
+            )
+
+        return RegistrationResponse(
+            success=True,
+            message="Signed in! Opening your VDO.Ninja camera.",
             uid=record.uid,
             game_name=record.game_name,
             team=record.team,

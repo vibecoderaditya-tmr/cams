@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TMR Esports – Player Camera Registration</title>
-  <link rel="stylesheet" href="/static/css/styles.css" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=4" />
 </head>
 <body>
   <div class="page-shell page-shell--narrow" id="registrationShell">
@@ -25,10 +25,31 @@
           <div>
             <h2 class="card__title">Player Camera Registration</h2>
             <p class="card__desc">
-              Register your Free Fire UID to launch your embedded VDO.Ninja camera.
+              Register your Free Fire UID or sign in if you already registered.
             </p>
           </div>
           <span class="slot-pill" id="countBadge">0 Registered</span>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Registration mode">
+          <button
+            class="mode-tab is-active"
+            id="tabRegister"
+            type="button"
+            role="tab"
+            aria-selected="true"
+          >
+            New Player
+          </button>
+          <button
+            class="mode-tab"
+            id="tabSignIn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+          >
+            Already Registered? Sign In
+          </button>
         </div>
 
         <form id="registrationForm" novalidate>
@@ -120,7 +141,39 @@
           </div>
         </form>
 
+        <form class="hidden" id="signInForm" novalidate>
+          <div class="form-grid">
+            <div class="form-field form-field--full">
+              <label class="form-label" for="signinUid">
+                Free Fire UID <span class="required-star">*</span>
+              </label>
+              <input
+                class="form-input mono"
+                id="signinUid"
+                name="signin_uid"
+                type="text"
+                inputmode="numeric"
+                placeholder="Enter your registered Free Fire UID"
+                autocomplete="off"
+                required
+              />
+              <span class="field-error" id="signinUidError"></span>
+            </div>
+
+            <div class="form-field form-field--full">
+              <button class="btn btn--primary btn--block" id="signInBtn" type="submit">
+                <span id="signInBtnText">Sign In &amp; Open Camera</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
         <div class="alert alert--error" id="formAlert" role="alert"></div>
+        <div class="duplicate-shortcut hidden" id="duplicateSignInBox">
+          <button class="btn btn--secondary btn--block" id="duplicateSignInBtn" type="button">
+            Sign in with this UID instead
+          </button>
+        </div>
       </section>
 
       <section class="card">
@@ -198,7 +251,7 @@
     </div>
   </section>
 
-  <script src="/static/js/clipboard.js"></script>
-  <script src="/static/js/register.js"></script>
+  <script src="/static/js/clipboard.js?v=4"></script>
+  <script src="/static/js/register.js?v=4"></script>
 </body>
 </html>

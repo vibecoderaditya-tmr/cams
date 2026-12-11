@@ -2,8 +2,12 @@
   const SESSION_KEY = "tmr_active_cam_session";
 
   const registrationShell = document.getElementById("registrationShell");
+  const tabRegister = document.getElementById("tabRegister");
+  const tabSignIn = document.getElementById("tabSignIn");
   const form = document.getElementById("registrationForm");
+  const signInForm = document.getElementById("signInForm");
   const uidInput = document.getElementById("uid");
+  const signinUidInput = document.getElementById("signinUid");
   const gameNameInput = document.getElementById("game_name");
   const teamInput = document.getElementById("team");
   const realNameInput = document.getElementById("real_name");
@@ -11,7 +15,11 @@
 
   const submitBtn = document.getElementById("submitBtn");
   const submitBtnText = document.getElementById("submitBtnText");
+  const signInBtn = document.getElementById("signInBtn");
+  const signInBtnText = document.getElementById("signInBtnText");
   const formAlert = document.getElementById("formAlert");
+  const duplicateSignInBox = document.getElementById("duplicateSignInBox");
+  const duplicateSignInBtn = document.getElementById("duplicateSignInBtn");
   const countBadge = document.getElementById("countBadge");
 
   const cameraStage = document.getElementById("cameraStage");
@@ -38,6 +46,7 @@
 
   const errorEls = {
     uid: document.getElementById("uidError"),
+    signin_uid: document.getElementById("signinUidError"),
     game_name: document.getElementById("gameNameError"),
     team: document.getElementById("teamError"),
     real_name: document.getElementById("realNameError"),
@@ -51,14 +60,35 @@
   let wakeLockSentinel = null;
   let toastTimer = null;
 
-  function showAlert(message) {
+  function showAlert(message, showDuplicateShortcut = false) {
     formAlert.textContent = message;
     formAlert.classList.add("is-visible");
+    if (showDuplicateShortcut) {
+      duplicateSignInBox.classList.remove("hidden");
+    } else {
+      duplicateSignInBox.classList.add("hidden");
+    }
   }
 
   function clearAlert() {
     formAlert.textContent = "";
     formAlert.classList.remove("is-visible");
+    duplicateSignInBox.classList.add("hidden");
+  }
+
+  function setAuthMode(mode) {
+    clearAlert();
+    const isSignIn = mode === "signin";
+    tabRegister.classList.toggle("is-active", !isSignIn);
+    tabRegister.setAttribute("aria-selected", String(!isSignIn));
+    tabSignIn.classList.toggle("is-active", isSignIn);
+    tabSignIn.setAttribute("aria-selected", String(isSignIn));
+
+    form.classList.toggle("hidden", isSignIn);
+    signInForm.classList.toggle("hidden", !isSignIn);
+    if (isSignIn && !signinUidInput.value.trim() && uidInput.value.trim()) {
+      signinUidInput.value = uidInput.value.trim();
+    }
   }
 
   function showHudToast(message) {
@@ -125,22 +155,42 @@
     return valid;
   }
 
-  function setLoading(loading) {
-    submitBtn.disabled = loading;
+  function setButtonLoading(btn, textEl, idleLabel, loadingLabel, loading) {
+    btn.disabled = loading;
     if (loading) {
-      submitBtnText.innerHTML = "";
+      textEl.innerHTML = "";
       const spinner = document.createElement("span");
       spinner.className = "spinner";
       const label = document.createElement("span");
-      label.textContent = "Starting Camera...";
-      submitBtnText.style.display = "inline-flex";
-      submitBtnText.style.alignItems = "center";
-      submitBtnText.style.gap = "8px";
-      submitBtnText.appendChild(spinner);
-      submitBtnText.appendChild(label);
+      label.textContent = loadingLabel;
+      textEl.style.display = "inline-flex";
+      textEl.style.alignItems = "center";
+      textEl.style.gap = "8px";
+      textEl.appendChild(spinner);
+      textEl.appendChild(label);
     } else {
-      submitBtnText.textContent = "Register & Start Camera";
+      textEl.textContent = idleLabel;
     }
+  }
+
+  function setLoading(loading) {
+    setButtonLoading(
+      submitBtn,
+      submitBtnText,
+      "Register & Start Camera",
+      "Starting Camera...",
+      loading
+    );
+  }
+
+  function setSignInLoading(loading) {
+    setButtonLoading(
+      signInBtn,
+      signInBtnText,
+      "Sign In & Open Camera",
+      "Signing In...",
+      loading
+    );
   }
 
   async function refreshPlayerCount() {
@@ -265,13 +315,23 @@
       contact: contactInput.value.trim(),
     };
 
+    let response;
     try {
-      const response = await fetch("/api/register", {
+      response = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+    } catch (err) {
+      const reason = err?.message ? ` (${err.message})` : "";
+      showAlert(
+        `Unable to reach registration server${reason}. Check your connection or refresh the page.`
+      );
+      setLoading(false);
+      return;
+    }
 
+    try {
       const body = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -280,8 +340,8 @@
             ? body.detail
             : Array.isArray(body.detail) && body.detail[0]?.msg
               ? body.detail[0].msg
-              : "Registration failed. Please check your details and try again.";
-        showAlert(detail);
+              : `Registration failed (${response.status}). Please check your details and try again.`;
+        showAlert(detail, response.status === 409);
         await refreshPlayerCount();
         return;
       }
@@ -292,11 +352,82 @@
         team: body.team,
         push_url: body.push_url,
       });
-    } catch {
-      showAlert("Network error while connecting to registration server. Please try again.");
+    } catch (err) {
+      showAlert(
+        `Unexpected error starting camera view: ${err?.message || "please hard-refresh (Ctrl+Shift+R) and try again."}`
+      );
     } finally {
       setLoading(false);
     }
+  });
+
+  async function performSignIn(uidValue) {
+    clearAlert();
+    const cleanedUid = uidValue.trim();
+    if (!/^[0-9]{6,15}$/.test(cleanedUid)) {
+      setFieldError(signinUidInput, "signin_uid", "UID must be 6 to 15 numeric digits.");
+      return;
+    }
+    setFieldError(signinUidInput, "signin_uid", "");
+    setSignInLoading(true);
+
+    let response;
+    try {
+      response = await fetch("/api/player/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: cleanedUid }),
+      });
+    } catch (err) {
+      const reason = err?.message ? ` (${err.message})` : "";
+      showAlert(
+        `Unable to reach registration server${reason}. Check your connection or refresh the page.`
+      );
+      setSignInLoading(false);
+      return;
+    }
+
+    try {
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail =
+          typeof body.detail === "string"
+            ? body.detail
+            : Array.isArray(body.detail) && body.detail[0]?.msg
+              ? body.detail[0].msg
+              : `Sign in failed (${response.status}).`;
+        showAlert(detail);
+        return;
+      }
+
+      openCameraStage({
+        uid: body.uid,
+        game_name: body.game_name,
+        team: body.team,
+        push_url: body.push_url,
+      });
+    } catch (err) {
+      showAlert(
+        `Unexpected error starting camera view: ${err?.message || "please hard-refresh (Ctrl+Shift+R) and try again."}`
+      );
+    } finally {
+      setSignInLoading(false);
+    }
+  }
+
+  tabRegister.addEventListener("click", () => setAuthMode("register"));
+  tabSignIn.addEventListener("click", () => setAuthMode("signin"));
+
+  signInForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    await performSignIn(signinUidInput.value);
+  });
+
+  duplicateSignInBtn.addEventListener("click", async () => {
+    const uid = uidInput.value.trim();
+    setAuthMode("signin");
+    signinUidInput.value = uid;
+    await performSignIn(uid);
   });
 
   vdoIframe.addEventListener("load", () => {

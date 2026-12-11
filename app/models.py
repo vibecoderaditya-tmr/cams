@@ -69,6 +69,17 @@ class PlayerRegistrationRequest(BaseModel):
         return _clean_optional_text(value, "Contact information", 64)
 
 
+class PlayerSignInRequest(BaseModel):
+    """Payload submitted by an already-registered player to reopen their camera."""
+
+    uid: str = Field(..., description="Free Fire numeric UID")
+
+    @field_validator("uid")
+    @classmethod
+    def validate_uid(cls, value: str) -> str:
+        return normalize_uid(value)
+
+
 class PlayerUpdateRequest(BaseModel):
     """Payload used by administrators to update a registered player."""
 

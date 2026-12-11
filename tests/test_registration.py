@@ -125,3 +125,40 @@ def test_rate_limiter_blocks_excess_attempts(
     assert r1.status_code == 201
     assert r2.status_code == 201
     assert r3.status_code == 429
+
+
+def test_player_signin_by_uid_and_error_cases(
+    admin_client: TestClient, test_limiter: SlidingWindowRateLimiter
+) -> None:
+    test_limiter.reset()
+
+    reg = admin_client.post(
+        "/api/register",
+        json={
+            "uid": "444555666",
+            "game_name": "KIRA",
+            "team": "TMR",
+            "real_name": "Private Name",
+            "contact": "+919999999999",
+        },
+    )
+    assert reg.status_code == 201
+
+    ok = admin_client.post("/api/player/signin", json={"uid": "444555666"})
+    assert ok.status_code == 200
+    data = ok.json()
+    assert data["uid"] == "444555666"
+    assert data["game_name"] == "KIRA"
+    assert data["push_url"] == reg.json()["push_url"]
+    assert "real_name" not in data
+    assert "contact" not in data
+
+    missing = admin_client.post("/api/player/signin", json={"uid": "999888777"})
+    assert missing.status_code == 404
+
+    invalid = admin_client.post("/api/player/signin", json={"uid": "not-a-uid"})
+    assert invalid.status_code == 422
+
+    admin_client.put("/api/player/444555666", json={"status": "disqualified"})
+    blocked = admin_client.post("/api/player/signin", json={"uid": "444555666"})
+    assert blocked.status_code == 403
